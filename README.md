@@ -33,7 +33,7 @@ Applicazione web indipendente per la gestione associativa e dei tesseramenti del
 - `account_invitation_jobs` resta senza policy RLS e accessibile solo al backend tramite `service_role`.
 - Le chiavi publishable possono essere incluse nel frontend; non inserire mai service-role key, password, token privati o dati personali nel repository.
 
-Il controllo Supabase segnala le due RPC amministrative `SECURITY DEFINER` e la RPC di lettura del proprio accesso: sono esposte intenzionalmente agli utenti autenticati e protette da controlli interni. Il warning automatico non sostituisce comunque l'audit applicativo completo.
+Il controllo automatico segnala alcune RPC amministrative `SECURITY DEFINER`: sono intenzionali, hanno `search_path` vuoto e verificano l’identità derivata da `auth.uid()` e il ruolo richiesto prima di modificare dati. La tabella `account_invitation_jobs` resta senza policy RLS per essere accessibile esclusivamente dal backend. Questi avvisi richiedono comunque revisione periodica e test applicativi.
 
 ## Pubblicazione GitHub Pages
 Configurazione: **Settings → Pages → Build and deployment → Deploy from a branch**, branch `main`, cartella `/ (root)`.

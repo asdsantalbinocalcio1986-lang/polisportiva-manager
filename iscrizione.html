@@ -32,8 +32,8 @@
   <div><label>Comune di nascita *</label><input class="field" name="birth_place" list="birthplaceOptions" maxlength="120" required><datalist id="birthplaceOptions"></datalist><input type="hidden" name="birth_place_code"><p id="cfStatus" class="hint">Il codice fiscale viene calcolato automaticamente quando il comune di nascita è riconosciuto.</p></div>
   <div><label>Provincia di nascita</label><input class="field" name="birth_province" maxlength="2" placeholder="SI"></div>
   <div><label>Paese di nascita</label><input class="field" name="birth_country" value="Italia"></div>
-  <div><label>Codice fiscale *</label><input class="field" name="fiscal_code" minlength="16" maxlength="16" autocomplete="off" required><p class="hint">Il codice viene controllato nel formato; la segreteria verificherà la corrispondenza anagrafica.</p></div>
-  <div><label>Email *</label><input class="field" name="email" type="email" maxlength="254" required></div>
+  <div><label>Codice fiscale *</label><input class="field" name="fiscal_code" minlength="16" maxlength="16" autocomplete="off" required><p class="hint">Il codice viene calcolato automaticamente quando il comune di nascita è riconosciuto; il server verifica struttura e coerenza con la data di nascita.</p></div>
+  <div><label>Email di contatto *</label><input class="field" name="email" type="email" maxlength="254" required><p class="hint">Per i minorenni indicare un indirizzo email del genitore o tutore.</p></div>
   <div><label>Telefono</label><input class="field" name="phone" type="tel" maxlength="40"></div>
  </div>
 </section>

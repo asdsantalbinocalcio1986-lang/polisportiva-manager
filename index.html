@@ -58,7 +58,7 @@
   <section class="page" id="page-members"><h2 class="section-title">Anagrafica soci</h2><p class="section-sub">Elenco dei soci visibili in base al ruolo assegnato.</p><div class="toolbar"><input id="memberSearch" class="field" placeholder="Cerca per nome, cognome o numero socio"><button class="btn light small" id="memberRefresh">Aggiorna elenco</button></div><div id="membersTable" class="table-wrap"><div class="empty">Caricamento…</div></div><article id="invitationPanel" class="card" style="margin-top:15px"><div class="card-head"><h2>Inviti area soci</h2><button class="btn light small" id="invitationRefresh">Aggiorna</button></div><div id="invitationJobs" class="empty">Caricamento…</div></article></section>
   <section class="page" id="page-applications"><h2 class="section-title">Domande di iscrizione</h2><p class="section-sub">Nuove ammissioni e rinnovi da gestire secondo lo Statuto.</p><div class="toolbar"><input id="applicationSearch" class="field" placeholder="Cerca domanda o nominativo"><button class="btn light small" id="applicationRefresh">Aggiorna elenco</button></div><div id="applicationsTable" class="table-wrap"><div class="empty">Caricamento…</div></div></section>
   <section class="page" id="page-payments"><h2 class="section-title">Quote e pagamenti</h2><p class="section-sub">Situazione dei pagamenti e verifica dei movimenti ricevuti.</p><div class="toolbar"><input id="paymentSearch" class="field" placeholder="Cerca pagamento o nominativo"><button class="btn light small" id="paymentRefresh">Aggiorna elenco</button></div><div id="paymentsTable" class="table-wrap"><div class="empty">Caricamento…</div></div></section>
-  <section class="page" id="page-documents"><h2 class="section-title">Documenti</h2><p class="section-sub">Documenti associativi, privacy e documentazione dei soci.</p><div class="grid" style="margin-top:16px"><article class="card"><h3>Documenti personali</h3><p class="muted">Archivio riservato collegato all'anagrafica del socio.</p><span class="status">In configurazione</span></article><article class="card"><h3>Privacy e consensi</h3><p class="muted">Versioni informative, consensi e tracciamento delle accettazioni.</p><span class="status">Struttura predisposta</span></article><article class="card"><h3>Tessere digitali</h3><p class="muted">Emissione dopo approvazione e verifica del pagamento.</p><span class="status">Emissione automatica a saldo verificato</span></article></div></section>
+  <section class="page" id="page-documents"><h2 class="section-title">Documenti</h2><p class="section-sub">Documenti associativi, privacy e documentazione dei soci.</p><div class="grid" style="margin-top:16px"><article class="card"><h3>Documenti personali</h3><p class="muted">Archivio riservato collegato all'anagrafica del socio.</p><span class="status">In configurazione</span></article><article class="card"><h3>Privacy e consensi</h3><p class="muted">Versioni informative, consensi e tracciamento delle accettazioni.</p><span class="status">Struttura predisposta</span></article><article class="card"><h3>Tessere digitali</h3><p class="muted">Emissione dopo approvazione e verifica del pagamento.</p><span class="status">Emissione automatica a saldo verificato</span></article></div><article id="adminDocumentReview" class="card" style="margin-top:15px"><div class="card-head"><h2>Documenti da verificare</h2><button class="btn light small" id="documentReviewRefresh">Aggiorna</button></div><div id="pendingDocuments" class="empty">Caricamento…</div></article></section>
   <section class="page" id="page-settings"><h2 class="section-title">Impostazioni</h2><p class="section-sub">Configurazioni pubbliche e parametri gestionali.</p>
 <div class="grid" style="margin-top:16px"><article class="card"><h3>Stagioni associative</h3><div id="seasonList" class="list muted" style="margin-top:12px">Caricamento…</div></article><article class="card"><h3>Attività sportive</h3><div id="activityList" class="list muted" style="margin-top:12px">Caricamento…</div></article><article class="card"><h3>Tipologie di quota</h3><div id="feeList" class="list muted" style="margin-top:12px">Caricamento…</div></article><article class="card"><h3>Modalità di pagamento</h3><div id="methodList" class="list muted" style="margin-top:12px">Caricamento…</div></article></div>
 <div class="callout" style="margin-top:15px">Le quote sono storicizzate per stagione e periodo: ogni nuova tariffa conserva lo storico precedente.</div>
@@ -97,9 +97,9 @@ async function boot(){
  const admin=roles.some(x=>["super_admin","administrator","secretariat"].includes(x));
  const board=roles.includes("board_decision_recorder"),activity=roles.includes("activity_manager");canRecordDecisions=board;canManagePayments=admin;
  if(!admin&&!board&&!activity){$("#accessWarning").innerHTML="<strong>Account autenticato, accesso gestionale non ancora abilitato.</strong><br>Il profilo non ha ancora un ruolo operativo assegnato. Per sicurezza non vengono caricati dati associativi.";$("#accessWarning").classList.remove("hidden");["countMembers","countApplications","countPayments"].forEach(x=>$("#"+x).textContent="—");$("#recentActivity").textContent="In attesa dell'abilitazione del ruolo.";return}
- $("#accessWarning").classList.toggle("hidden",admin);$("#adminConfig").classList.toggle("hidden",!admin);
+ $("#accessWarning").classList.toggle("hidden",admin);$("#adminConfig").classList.toggle("hidden",!admin);$("#adminDocumentReview").classList.toggle("hidden",!admin);
  if(!admin)$("#accessWarning").textContent=board?"Profilo con ruolo di verbalizzazione delle decisioni del Consiglio Direttivo. Le funzioni disponibili sono limitate.":"Profilo responsabile di attività sportiva: la visibilità è limitata all'ambito autorizzato.";
- await Promise.all([loadOverview(),loadSettings()]);
+ await Promise.all([loadOverview(),loadSettings()]);if(admin)loadPendingDocuments();
 }
 async function loadOverview(){
  const queries=await Promise.all([
@@ -161,6 +161,25 @@ async function loadPayments(){
  cache.payments=data||[];renderPayments();
 }
 function renderPayments(){const q=($("#paymentSearch").value||"").toLowerCase();const rows=cache.payments.filter(x=>[x.method_code,x.status,x.fee_name_snapshot,x.people?.first_name,x.people?.last_name].join(" ").toLowerCase().includes(q)).map(x=>{const receipt=(x.receipts||[]).filter(r=>r.status==="issued").map(r=>esc(r.receipt_number)+" · "+money(r.amount)).join("<br>")||"—";const balance=Math.max(0,Number(x.amount_due)-Number(x.amount_received));const action=canManagePayments&&balance>0&&["pending","partially_paid","proof_uploaded"].includes(x.status)?'<button class="btn small" data-record-payment="'+esc(x.id)+'" data-balance="'+balance+'">Registra incasso</button>':"—";return '<tr><td>'+esc((x.people?.first_name||"")+" "+(x.people?.last_name||""))+'</td><td>'+esc(x.fee_name_snapshot||"Quota")+'</td><td>'+esc(x.method_code)+'</td><td>'+money(x.amount_due)+'</td><td>'+money(x.amount_received)+'</td><td>'+date(x.paid_on)+'</td><td>'+receipt+'</td><td>'+statusTag(x.status)+'</td><td>'+action+'</td></tr>'});setRows("#paymentsTable",["Socio","Quota","Metodo","Dovuto","Incassato","Data","Ricevuta","Stato","Operazione"],rows)}
+
+
+async function loadPendingDocuments(){
+ const {data,error}=await supabase.rpc("rpc_list_pending_person_documents");
+ if(error){$("#pendingDocuments").textContent="Elenco documenti non disponibile.";return}
+ if(!data?.length){$("#pendingDocuments").textContent="Nessun documento in attesa di verifica.";return}
+ const items=await Promise.all(data.map(async x=>{const {data:signed}=await supabase.storage.from("member-private-documents").createSignedUrl(x.storage_path,300);return {...x,url:signed?.signedUrl||null}}));
+ $("#pendingDocuments").innerHTML='<div class="list">'+items.map(x=>'<div class="list-row"><div><strong>'+esc(x.first_name+" "+x.last_name)+' · '+esc(x.document_type)+'</strong><small>'+esc(x.original_filename||"Documento")+' · '+date(x.created_at.slice(0,10))+' · '+esc(x.member_number||"")+'</small>'+(x.url?'<a class="link" target="_blank" rel="noopener" href="'+esc(x.url)+'">Apri documento</a>':'')+'</div><div><button class="btn small" data-doc-approve="'+esc(x.document_id)+'">Verifica</button> <button class="btn light small" data-doc-reject="'+esc(x.document_id)+'">Rifiuta</button></div></div>').join("")+'</div>';
+}
+$("#documentReviewRefresh").addEventListener("click",loadPendingDocuments);
+$("#pendingDocuments").addEventListener("click",async e=>{
+ const approve=e.target.closest("[data-doc-approve]"),reject=e.target.closest("[data-doc-reject]");if(!approve&&!reject)return;
+ const id=(approve||reject).dataset.docApprove||(approve||reject).dataset.docReject;
+ const notes=window.prompt(approve?"Note verifica (facoltative):":"Motivazione del rifiuto:","");
+ if(reject&&!notes)return;
+ const {error}=await supabase.rpc("rpc_verify_person_document",{p_document_id:id,p_approved:!!approve,p_notes:notes||null});
+ if(error){toast(error.message||"Verifica non riuscita");return}
+ toast(approve?"Documento verificato.":"Documento rifiutato.");await loadPendingDocuments();
+});
 
 async function loadSettings(){
  const [s,a,f,p]=await Promise.all([

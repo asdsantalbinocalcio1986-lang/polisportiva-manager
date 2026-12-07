@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#14251d"><title>Area socio · Polisportiva Manager</title>
+<style>
+:root{--ink:#17231d;--muted:#6b776f;--green:#1d5b3c;--lime:#c8df83;--paper:#f3f6f1;--line:#e1e7df}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}.wrap{max-width:1000px;margin:28px auto;padding:0 16px}.head,.card{background:white;border:1px solid var(--line);border-radius:16px;padding:22px;margin-bottom:14px}.brand{display:flex;align-items:center;gap:12px;font-weight:850;letter-spacing:.04em}.mark{width:42px;height:42px;border-radius:13px;background:var(--lime);display:grid;place-items:center;font-size:23px;color:#14251d;font-weight:900}.eyebrow{color:var(--green);font-size:10px;font-weight:850;letter-spacing:.16em;text-transform:uppercase}.head h1{font-size:28px;letter-spacing:-.04em;margin:15px 0 4px}.muted{color:var(--muted)}.field{width:100%;padding:12px;border:1px solid #d6ded6;border-radius:10px;font:inherit}.btn{border:0;border-radius:10px;background:var(--green);color:white;padding:11px 15px;font-weight:750;cursor:pointer}.btn.light{background:#edf3e7;color:var(--green)}.btn:disabled{opacity:.5}.login{max-width:420px;margin:8vh auto}.login label{display:block;font-weight:700;margin:14px 0 5px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.card h2{font-size:16px;margin:0 0 13px}.pill{display:inline-block;background:#edf3e7;color:#315d3b;border-radius:99px;padding:4px 9px;font-size:10px;font-weight:800}.rows{display:grid;gap:10px}.item{padding:10px 0;border-bottom:1px solid #edf0ec}.item:last-child{border:0}.item strong{font-size:13px}.item small{display:block;color:var(--muted);font-size:11px}.notice{background:#fff5e3;border:1px solid #efdfb9;color:#795819;padding:14px;border-radius:12px;font-size:12px}.hidden{display:none!important}.card-number{font-size:23px;font-weight:900;letter-spacing:.03em;margin:10px 0}.link{color:var(--green);font-weight:700;text-decoration:none}
+@media(max-width:600px){.wrap{margin:12px auto;padding:0 10px}.head,.card{padding:17px}.grid{grid-template-columns:1fr}}
+</style></head>
+<body><main class="wrap">
+<section id="login" class="head login"><div class="brand"><div class="mark">P</div><div>POLISPORTIVA<small style="display:block;color:#6b776f;font-size:10px;letter-spacing:.16em">MANAGER</small></div></div><div class="eyebrow" style="margin-top:24px">Area personale</div><h1>Area socio</h1><p class="muted">Accedi per consultare la tessera, i pagamenti e i documenti personali.</p><form id="loginForm"><label>Email</label><input id="email" class="field" type="email" required autocomplete="username"><label>Password</label><input id="password" class="field" type="password" required autocomplete="current-password"><button class="btn" style="width:100%;margin-top:16px" id="loginBtn">Accedi</button></form><p id="loginMessage" class="muted"></p><a class="link" href="./">← Accesso operatori</a></section>
+<section id="area" class="hidden">
+<header class="head"><div class="brand"><div class="mark">P</div><div>POLISPORTIVA<small style="display:block;color:#6b776f;font-size:10px;letter-spacing:.16em">MANAGER</small></div></div><div class="top" style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:18px"><div><div class="eyebrow">Area personale</div><h1 id="welcome">Benvenuto</h1><div id="memberMeta" class="muted"></div></div><button id="logout" class="btn light">Esci</button></div></header>
+<div id="alert" class="notice hidden"></div>
+<div class="grid">
+ <article class="card"><h2>Tessera digitale</h2><div id="cardContent" class="muted">Caricamento…</div></article>
+ <article class="card"><h2>I tuoi dati</h2><div id="personalData" class="rows muted">Caricamento…</div></article>
+ <article class="card"><h2>Quote e pagamenti</h2><div id="payments" class="rows muted">Caricamento…</div></article>
+ <article class="card"><h2>Ricevute</h2><div id="receipts" class="rows muted">Caricamento…</div></article>
+ <article class="card"><h2>Documenti personali</h2><div id="documents" class="rows muted">Caricamento…</div></article>
+ <article class="card"><h2>Attività associative</h2><div id="activities" class="rows muted">Caricamento…</div></article>
+</div></section>
+</main>
+<script type="module">
+import {createClient} from "https://esm.sh/@supabase/supabase-js@2";
+const db=createClient("https://aaniqhmdmhvuiwfqyiya.supabase.co","sb_publishable__tzG47bjYvtYp7b-FNFq6g_KkqJo8Qk");
+const $=s=>document.querySelector(s),login=$("#login"),area=$("#area");
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function money(v){return new Intl.NumberFormat("it-IT",{style:"currency",currency:"EUR"}).format(Number(v||0))}
+function date(v){if(!v)return "—";const d=new Date(v+"T00:00:00");return isNaN(d)?"—":d.toLocaleDateString("it-IT")}
+function row(title,detail){return '<div class="item"><strong>'+esc(title)+'</strong><small>'+esc(detail||"")+'</small></div>'}
+async function loadArea(){
+ const {data:acc,error}=await db.rpc("rpc_get_my_access");
+ if(error){$("#alert").textContent="Non è stato possibile verificare il profilo.";$("#alert").classList.remove("hidden");return}
+ if(!acc?.person_id&&acc?.account_status==="invited"){
+  const {error:activationError}=await db.rpc("rpc_activate_member_account");
+  if(activationError){$("#alert").textContent=activationError.message||"Profilo non ancora attivabile.";$("#alert").classList.remove("hidden");return}
+  return loadArea();
+ }
+ if(!acc?.person_id){$("#alert").textContent="Questo account non risulta ancora collegato a un socio attivo. Contatta la segreteria.";$("#alert").classList.remove("hidden");return}
+ const personId=acc.person_id;
+ const [person,members,payments,docs,activities]=await Promise.all([
+  db.from("people").select("first_name,last_name,email,phone,fiscal_code,birth_date,municipality").eq("id",personId).single(),
+  db.from("members").select("id,member_number,status,admitted_on,member_categories(name),member_cards(card_number,status,valid_from,valid_to,seasons(name))").eq("person_id",personId).order("admitted_on",{ascending:false}),
+  db.from("payments").select("id,fee_name_snapshot,amount_due,amount_received,status,method_code,paid_on,receipts(receipt_number,issued_on,amount,status)").eq("person_id",personId).order("created_at",{ascending:false}),
+  db.from("person_documents").select("original_filename,verification_status,created_at,document_types(name)").eq("person_id",personId).order("created_at",{ascending:false}),
+  db.from("member_activities").select("status,started_on,ended_on,activities(name),seasons(name),members!inner(person_id)").eq("members.person_id",personId).order("started_on",{ascending:false})
+ ]);
+ if(person.error){$("#alert").textContent="Dati socio non disponibili.";$("#alert").classList.remove("hidden");return}
+ const p=person.data,member=members.data?.[0],cards=(members.data||[]).flatMap(m=>m.member_cards||[]).filter(x=>x.status==="issued");
+ $("#welcome").textContent="Ciao, "+p.first_name;
+ $("#memberMeta").textContent=member?"Socio "+member.member_number+" · "+(member.member_categories?.name||"Associato"):"Profilo personale";
+ $("#personalData").innerHTML=[row("Nome e cognome",p.first_name+" "+p.last_name),row("Email",p.email),row("Telefono",p.phone),row("Codice fiscale",p.fiscal_code),row("Data di nascita",date(p.birth_date)),row("Comune",p.municipality)].join("");
+ $("#cardContent").innerHTML=cards.length?cards.map(x=>'<div class="pill">TESSERA ATTIVA</div><div class="card-number">'+esc(x.card_number)+'</div><div class="muted">'+esc(x.seasons?.name||"Stagione associativa")+' · valida fino al '+date(x.valid_to)+'</div>').join("<hr>"):'<div class="notice">La tessera digitale sarà disponibile dopo l'approvazione della domanda e la verifica del pagamento.</div>';
+ $("#payments").innerHTML=payments.data?.length?payments.data.map(x=>row(x.fee_name_snapshot||"Quota associativa",money(x.amount_received)+" / "+money(x.amount_due)+" · "+x.status+" · "+x.method_code)).join(""):'<div class="muted">Nessun pagamento registrato.</div>';
+ const allReceipts=(payments.data||[]).flatMap(x=>(x.receipts||[]).filter(r=>r.status==="issued").map(r=>({...r,fee:x.fee_name_snapshot})));
+ $("#receipts").innerHTML=allReceipts.length?allReceipts.map(x=>row(x.receipt_number,money(x.amount)+" · "+date(x.issued_on)+" · "+(x.fee||"Quota associativa"))).join(""):'<div class="muted">Nessuna ricevuta disponibile.</div>';
+ $("#documents").innerHTML=docs.data?.length?docs.data.map(x=>row(x.original_filename||x.document_types?.name,x.verification_status+" · "+date(x.created_at))).join(""):'<div class="muted">Nessun documento caricato.</div>';
+ $("#activities").innerHTML=activities.data?.length?activities.data.map(x=>row(x.activities?.name,x.seasons?.name+" · "+x.status)).join(""):'<div class="muted">Nessuna attività associata.</div>';
+ $("#alert").classList.add("hidden");
+}
+$("#loginForm").addEventListener("submit",async e=>{e.preventDefault();const b=$("#loginBtn");b.disabled=true;b.textContent="Accesso…";const {data,error}=await db.auth.signInWithPassword({email:$("#email").value.trim(),password:$("#password").value});b.disabled=false;b.textContent="Accedi";$("#loginMessage").textContent=error?"Credenziali non valide o invito non ancora completato.":"";if(data.session)show(data.session)});
+$("#logout").addEventListener("click",async()=>db.auth.signOut());
+function show(session){login.classList.toggle("hidden",!!session);area.classList.toggle("hidden",!session);if(session)loadArea()}
+db.auth.onAuthStateChange((_event,session)=>show(session));
+const {data:{session}}=await db.auth.getSession();show(session);
+</script></body></html>

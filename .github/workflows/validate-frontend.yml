@@ -1,0 +1,32 @@
+name: Validate frontend scripts
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check inline JavaScript modules
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          import subprocess
+          import tempfile
+
+          files = ["index.html", "iscrizione.html", "area-socio.html"]
+          with tempfile.TemporaryDirectory() as tmp:
+              for filename in files:
+                  html = Path(filename).read_text(encoding="utf-8")
+                  scripts = re.findall(r"<script\\b[^>]*>([\\s\\S]*?)</script>", html, flags=re.I)
+                  if not scripts:
+                      raise SystemExit(f"No inline script found in {filename}")
+                  for index, script in enumerate(scripts):
+                      source = Path(tmp) / f"{Path(filename).stem}-{index}.mjs"
+                      source.write_text(script, encoding="utf-8")
+                      print(f"Checking {filename} script {index + 1}")
+                      subprocess.run(["node", "--check", str(source)], check=True)
+          PY

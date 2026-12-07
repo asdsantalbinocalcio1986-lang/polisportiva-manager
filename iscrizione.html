@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14251d"><title>Richiesta di iscrizione · Polisportiva Manager</title>
+<style>
+:root{--ink:#17231d;--muted:#6b776f;--green:#1d5b3c;--lime:#c8df83;--paper:#f3f6f1;--line:#e1e7df;--red:#a43b35}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+.wrap{max-width:900px;margin:30px auto;padding:0 16px}.head,.panel{background:#fff;border:1px solid var(--line);border-radius:18px;padding:24px;margin-bottom:15px}.brand{display:flex;align-items:center;gap:12px;font-weight:850;letter-spacing:.04em}.mark{width:42px;height:42px;border-radius:13px;background:var(--lime);display:grid;place-items:center;font-size:23px;color:#14251d;font-weight:900}.eyebrow{color:var(--green);font-size:10px;font-weight:850;letter-spacing:.16em;text-transform:uppercase}.head h1{font-size:30px;letter-spacing:-.04em;margin:22px 0 5px}.muted{color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.field{width:100%;padding:11px 12px;border:1px solid #d6ded6;border-radius:10px;background:white;color:var(--ink);font:inherit}.field:focus{outline:2px solid #b5d17a;border-color:var(--green)}label{display:block;font-weight:700;font-size:12px;margin:10px 0 5px}.full{grid-column:1/-1}.section{font-size:17px;margin:0 0 4px}.hint{font-size:11px;color:var(--muted);margin:4px 0 0}.btn{border:0;border-radius:10px;background:var(--green);color:white;padding:12px 17px;font-weight:750;cursor:pointer}.btn:disabled{opacity:.45;cursor:not-allowed}.link{color:var(--green);font-weight:700;text-decoration:none}.status{border-radius:12px;padding:14px;background:#fff5e3;border:1px solid #efdfb9;color:#795819;font-size:13px}.status.ok{background:#eef6e9;border-color:#d6e5ca;color:#315d3b}.status.error{background:#fbeceb;border-color:#f0d2cf;color:#9e342e}.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.choice{display:flex;gap:9px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:12px}.choice input{margin-top:3px}.actions{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:18px}.hidden{display:none!important}.trap{position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden}
+@media(max-width:600px){.wrap{margin:12px auto;padding:0 10px}.head,.panel{padding:18px}.grid,.choices{grid-template-columns:1fr}.full{grid-column:auto}.actions{align-items:stretch;flex-direction:column}.head h1{font-size:25px}}
+</style>
+</head>
+<body><main class="wrap">
+<header class="head">
+ <div class="brand"><div class="mark">P</div><div>POLISPORTIVA<small style="display:block;color:#6b776f;font-size:10px;letter-spacing:.16em">MANAGER</small></div></div>
+ <div class="eyebrow" style="margin-top:25px">Portale tesseramento</div><h1>Richiesta di iscrizione</h1>
+ <p class="muted">Compila i dati anagrafici e indica le attività sportive di interesse. La richiesta sarà sottoposta alle verifiche della segreteria e alla deliberazione del Consiglio Direttivo prevista dallo Statuto.</p>
+ <a class="link" href="./">← Torna all'accesso operatori</a>
+</header>
+<section class="panel">
+ <div id="availability" class="status">Verifica disponibilità iscrizioni in corso…</div>
+ <div id="configSummary" class="hint" style="margin-top:8px"></div>
+</section>
+<form id="applicationForm" class="hidden">
+<section class="panel">
+ <h2 class="section">Dati del richiedente</h2><p class="hint">I campi contrassegnati con * sono obbligatori.</p>
+ <div class="grid">
+  <div><label>Nome *</label><input class="field" name="first_name" maxlength="100" required></div>
+  <div><label>Cognome *</label><input class="field" name="last_name" maxlength="100" required></div>
+  <div><label>Data di nascita *</label><input class="field" name="birth_date" type="date" required></div>
+  <div><label>Sesso ai fini del codice fiscale *</label><select class="field" name="sex_for_fiscal_code" required><option value="">Seleziona</option><option value="F">Femmina</option><option value="M">Maschio</option></select></div>
+  <div><label>Comune di nascita *</label><input class="field" name="birth_place" maxlength="120" required></div>
+  <div><label>Provincia di nascita</label><input class="field" name="birth_province" maxlength="2" placeholder="SI"></div>
+  <div><label>Paese di nascita</label><input class="field" name="birth_country" value="Italia"></div>
+  <div><label>Codice fiscale *</label><input class="field" name="fiscal_code" minlength="16" maxlength="16" autocomplete="off" required><p class="hint">Il codice viene controllato nel formato; la segreteria verificherà la corrispondenza anagrafica.</p></div>
+  <div><label>Email *</label><input class="field" name="email" type="email" maxlength="254" required></div>
+  <div><label>Telefono</label><input class="field" name="phone" type="tel" maxlength="40"></div>
+ </div>
+</section>
+<section class="panel">
+ <h2 class="section">Residenza</h2>
+ <div class="grid">
+  <div class="full"><label>Indirizzo</label><input class="field" name="address_line" maxlength="180"></div>
+  <div><label>CAP</label><input class="field" name="postal_code" maxlength="12"></div>
+  <div><label>Comune</label><input class="field" name="municipality" maxlength="100"></div>
+  <div><label>Provincia</label><input class="field" name="province" maxlength="2"></div>
+  <div><label>Paese</label><input class="field" name="country" value="Italia"></div>
+ </div>
+</section>
+<section class="panel">
+ <h2 class="section">Iscrizione e attività</h2>
+ <div class="grid">
+  <div><label>Stagione associativa *</label><select class="field" name="season_id" id="season" required></select></div>
+  <div><label>Area di provenienza</label><select class="field" name="origin_area_id" id="area"><option value="">Nessuna indicazione</option></select></div>
+  <div><label>Categoria associativa</label><select class="field" name="requested_category_id" id="category"><option value="">Da definire con la segreteria</option></select></div>
+ </div>
+ <label style="margin-top:17px">Attività sportive di interesse *</label><div id="activities" class="choices"><span class="muted">Caricamento attività…</span></div>
+</section>
+<section id="guardianPanel" class="panel hidden">
+ <h2 class="section">Genitore o tutore</h2><p class="hint">Per i richiedenti minorenni è necessaria la controfirma del genitore o tutore.</p>
+ <div class="grid">
+  <div><label>Nome *</label><input class="field" name="guardian_first_name"></div><div><label>Cognome *</label><input class="field" name="guardian_last_name"></div>
+  <div><label>Data di nascita *</label><input class="field" name="guardian_birth_date" type="date"></div><div><label>Codice fiscale *</label><input class="field" name="guardian_fiscal_code" maxlength="16"></div>
+  <div><label>Email *</label><input class="field" name="guardian_email" type="email"></div><div><label>Telefono</label><input class="field" name="guardian_phone" type="tel"></div>
+  <div class="full"><label>Rapporto con il minore *</label><select class="field" name="guardian_relationship"><option value="genitore">Genitore</option><option value="tutore">Tutore</option><option value="affidatario">Affidatario</option></select></div>
+ </div>
+ <label class="choice" style="margin-top:15px"><input type="checkbox" name="guardian_privacy_accepted"><span>Il genitore/tutore dichiara di aver preso visione dell'informativa privacy e autorizza l'invio della richiesta per il minore.</span></label>
+</section>
+<section class="panel">
+ <h2 class="section">Informativa e dichiarazioni</h2>
+ <div id="privacyText" class="status">Informativa privacy non ancora disponibile.</div>
+ <label class="choice" style="margin-top:12px"><input type="checkbox" name="privacy_accepted" required><span>Dichiaro di aver preso visione dell'informativa privacy applicabile e confermo i dati inseriti.</span></label>
+ <label style="margin-top:15px">Note per la segreteria</label><textarea class="field" name="notes" rows="3" maxlength="1000"></textarea>
+ <div class="trap" aria-hidden="true"><label>Lascia vuoto<input name="website" tabindex="-1" autocomplete="off"></label></div>
+ <div class="actions"><span class="hint">L'invio non equivale all'ammissione a socio.</span><button class="btn" id="submitBtn" type="submit" disabled>Invia richiesta</button></div>
+ <p id="formMessage" class="hint" role="status"></p>
+</section>
+</form>
+</main>
+<script type="module">
+import {createClient} from "https://esm.sh/@supabase/supabase-js@2";
+const db=createClient("https://aaniqhmdmhvuiwfqyiya.supabase.co","sb_publishable__tzG47bjYvtYp7b-FNFq6g_KkqJo8Qk");
+const $=s=>document.querySelector(s), form=$("#applicationForm");
+let config={season:null,privacy:null,activities:[]},requestKey=crypto.randomUUID();
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function age(date){if(!date)return 0;const b=new Date(date+"T00:00:00"),n=new Date();let a=n.getFullYear()-b.getFullYear();if(n.getMonth()<b.getMonth()||(n.getMonth()===b.getMonth()&&n.getDate()<b.getDate()))a--;return a}
+function showGuardian(){const minor=age(form.elements.birth_date.value)<18;$("#guardianPanel").classList.toggle("hidden",!minor);["guardian_first_name","guardian_last_name","guardian_birth_date","guardian_fiscal_code","guardian_email"].forEach(n=>form.elements[n].required=minor);form.elements.guardian_privacy_accepted.required=minor}
+form.elements.birth_date.addEventListener("change",showGuardian);
+function setStatus(text,kind=""){const el=$("#availability");el.textContent=text;el.className="status "+kind}
+async function load(){
+ const [s,a,c,o,d]=await Promise.all([
+  db.from("seasons").select("id,name,starts_on,ends_on").eq("status","open").order("starts_on"),
+  db.from("activities").select("id,name,description").eq("is_active",true).order("sort_order"),
+  db.from("member_categories").select("id,name").eq("is_active",true).order("sort_order"),
+  db.from("origin_areas").select("id,name").eq("is_active",true).order("sort_order"),
+  db.from("privacy_documents").select("id,title,version,document_kind,content_storage_path").eq("is_active",true).lte("effective_from",new Date().toISOString().slice(0,10)).order("effective_from",{ascending:false})
+ ]);
+ const privacy=(d.data||[]).find(x=>["privacy_notice","minor_notice"].includes(x.document_kind));
+ config={season:s.data?.[0]||null,privacy:privacy||null,activities:a.data||[]};
+ $("#season").innerHTML='<option value="">Seleziona stagione</option>'+(s.data||[]).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");
+ $("#area").innerHTML='<option value="">Nessuna indicazione</option>'+(o.data||[]).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");
+ $("#category").innerHTML='<option value="">Da definire con la segreteria</option>'+(c.data||[]).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");
+ $("#activities").innerHTML=config.activities.length?config.activities.map(x=>'<label class="choice"><input type="checkbox" name="activity_ids" value="'+esc(x.id)+'"><span><strong>'+esc(x.name)+'</strong><br><span class="hint">'+esc(x.description||"")+'</span></span></label>').join(""):'<span class="muted">Nessuna attività attualmente configurata.</span>';
+ const missing=[];if(!config.season)missing.push("una stagione aperta");if(!config.activities.length)missing.push("almeno un'attività sportiva");if(!config.privacy)missing.push("l'informativa privacy ufficiale");
+ $("#privacyText").textContent=privacy?"Informativa: "+privacy.title+" · versione "+privacy.version+(privacy.content_storage_path?" (documento disponibile nell'archivio)":" (file integrale non ancora caricato)"):"L'informativa privacy ufficiale non è stata ancora pubblicata. Non raccogliamo richieste finché non sarà disponibile.";
+ if(!privacy||!privacy.content_storage_path)missing.push("il file integrale dell'informativa privacy");
+ $("#configSummary").textContent=missing.length?"Configurazione ancora incompleta: "+missing.join(", ")+".":"Configurazione pubblica pronta.";
+ if(missing.length){setStatus("Le iscrizioni online non sono ancora attive. Il modulo è in preparazione e non accetta dati personali.");$("#submitBtn").disabled=true;form.classList.remove("hidden")}
+ else {setStatus("Le iscrizioni online sono disponibili per "+config.season.name+".","ok");$("#submitBtn").disabled=false;form.classList.remove("hidden")}
+ if(s.error||a.error||d.error)setStatus("Non è stato possibile caricare la configurazione. Riprova più tardi.","error");
+}
+form.addEventListener("submit",async e=>{
+ e.preventDefault();if($("#submitBtn").disabled)return;
+ const fd=new FormData(form),v=n=>String(fd.get(n)||"").trim();
+ const activities=fd.getAll("activity_ids");
+ if(!activities.length){$("#formMessage").textContent="Seleziona almeno un'attività.";return}
+ const payload={
+  first_name:v("first_name"),last_name:v("last_name"),birth_date:v("birth_date"),birth_place:v("birth_place"),birth_province:v("birth_province"),birth_country:v("birth_country"),sex_for_fiscal_code:v("sex_for_fiscal_code"),fiscal_code:v("fiscal_code"),email:v("email"),phone:v("phone"),address_line:v("address_line"),postal_code:v("postal_code"),municipality:v("municipality"),province:v("province"),country:v("country"),season_id:v("season_id"),origin_area_id:v("origin_area_id")||null,requested_category_id:v("requested_category_id")||null,activity_ids:activities,privacy_document_id:config.privacy.id,privacy_accepted:fd.get("privacy_accepted")==="on",notes:v("notes"),
+  guardian_privacy_accepted:fd.get("guardian_privacy_accepted")==="on",
+  guardian:{first_name:v("guardian_first_name"),last_name:v("guardian_last_name"),birth_date:v("guardian_birth_date"),fiscal_code:v("guardian_fiscal_code"),email:v("guardian_email"),phone:v("guardian_phone"),relationship:v("guardian_relationship")}
+ };
+ const btn=$("#submitBtn");btn.disabled=true;btn.textContent="Invio in corso…";$("#formMessage").textContent="Verifica e invio della richiesta…";
+ const {data,error}=await db.rpc("rpc_submit_public_membership_application",{p_payload:payload,p_submission_key:requestKey,p_honeypot:v("website")});
+ btn.disabled=false;btn.textContent="Invia richiesta";
+ if(error){$("#formMessage").textContent=error.message||"Invio non riuscito. Contatta la segreteria.";return}
+ $("#formMessage").textContent=data?.reference?"Richiesta ricevuta. Numero domanda: "+data.reference+". L'ammissione sarà valutata dal Consiglio Direttivo.":"Richiesta ricevuta.";
+ $("#formMessage").className="hint";form.reset();requestKey=crypto.randomUUID();showGuardian();
+});
+load();
+</script>
+</body></html>

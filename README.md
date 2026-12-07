@@ -70,3 +70,6 @@ Il portale usa un dataset pubblico dei comuni italiani per suggerire il codice c
 - La segreteria approva i rinnovi; le nuove ammissioni restano invece riservate alla deliberazione del Consiglio Direttivo.
 - I soci possono caricare documenti personali in uno spazio privato; la segreteria li verifica e registra l'esito.
 - I rinnovi dei minorenni richiedono il flusso del genitore/tutore, da completare con la gestione dei profili familiari.
+
+
+Per tutela dei minori, l'invito automatico dell'area personale è attualmente limitato ai soci maggiorenni. Le richieste dei minori registrano il genitore/tutore e i relativi consensi, ma l'accesso familiare multi-socio deve essere completato prima di inviare inviti a un indirizzo condiviso.

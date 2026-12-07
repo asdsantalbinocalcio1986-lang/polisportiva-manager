@@ -16,7 +16,7 @@
  <article class="card"><h2>Quote e pagamenti</h2><div id="payments" class="rows muted">Caricamento…</div></article><article class="card"><h2>Rinnovo iscrizione</h2><div id="renewalStatus" class="muted">Verifica disponibilità…</div><form id="renewalForm" class="hidden" style="margin-top:12px"><label>Stagione associativa</label><select id="renewalSeason" class="field" required></select><label>Attività sportive</label><div id="renewalActivities" class="rows"></div><label>Quota associativa</label><select id="renewalFee" class="field" required></select><label>Modalità di pagamento</label><select id="renewalPayment" class="field" required></select><div id="renewalPaymentInfo" class="muted" style="margin-top:6px"></div><label class="choice" style="margin-top:12px"><input type="checkbox" id="renewalPrivacy"><span>Confermo di aver preso visione dell’informativa privacy per questa stagione.</span></label><p id="renewalPrivacyLink" class="muted"></p><button id="renewalSubmit" class="btn" style="margin-top:12px">Invia richiesta di rinnovo</button><p id="renewalMessage" class="muted"></p></form></article>
  <article class="card"><h2>Ricevute</h2><div id="receipts" class="rows muted">Caricamento…</div></article>
  <article class="card"><h2>Documenti personali</h2><div id="documents" class="rows muted">Caricamento…</div><form id="documentUploadForm" style="margin-top:14px"><label for="documentType">Tipo documento</label><select id="documentType" class="field" required></select><label for="documentFile">Carica documento (PDF, JPG o PNG)</label><input id="documentFile" class="field" type="file" accept="application/pdf,image/jpeg,image/png" required><button id="documentUploadButton" class="btn" style="margin-top:12px">Carica documento</button><p id="documentUploadMessage" class="muted"></p></form></article>
- <article class="card"><h2>Attività associative</h2><div id="activities" class="rows muted">Caricamento…</div></article>
+ <article class="card"><h2>Attività associative</h2><div id="activities" class="rows muted">Caricamento…</div></article><article class="card"><h2>Comunicazioni</h2><div id="memberCommunications" class="rows muted">Caricamento…</div></article>
 </div></section>
 </main>
 <script type="module">
@@ -90,6 +90,12 @@ async function loadArea(){
   }
  }
 
+ 
+ const {data:communicationData,error:communicationError}=await db.rpc("rpc_list_my_communications");
+ if(communicationError){$("#memberCommunications").textContent="Comunicazioni non disponibili."; }
+ else if(!communicationData?.length){$("#memberCommunications").textContent="Non ci sono nuove comunicazioni.";}
+ else{$("#memberCommunications").innerHTML=communicationData.map(x=>'<div class="item"><strong>'+esc(x.title)+'</strong><small>'+date((x.publish_at||"").slice(0,10))+' · '+(x.read_at?"Letta":"Da leggere")+'</small><p>'+esc(x.body)+'</p>'+(x.read_at?"":'<button class="btn light" data-read-communication="'+esc(x.communication_id)+'">Segna come letta</button>')+'</div>').join("")}
+
  $("#alert").classList.add("hidden");
 }
 
@@ -106,6 +112,14 @@ $("#renewalForm").addEventListener("submit",async e=>{
  if(error){$("#renewalMessage").textContent=error.message||"Invio non riuscito.";return}
  $("#renewalMessage").textContent="Richiesta di rinnovo ricevuta. Numero domanda: "+data.reference+". La segreteria completerà la verifica.";
  $("#renewalForm").classList.add("hidden");await loadArea();
+});
+
+
+$("#memberCommunications").addEventListener("click",async e=>{
+ const button=e.target.closest("[data-read-communication]");if(!button)return;
+ button.disabled=true;const {error}=await db.rpc("rpc_mark_communication_read",{p_communication_id:button.dataset.readCommunication});
+ if(error){button.disabled=false;return}
+ await loadArea();
 });
 
 $("#documentUploadForm").addEventListener("submit",async e=>{

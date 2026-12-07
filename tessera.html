@@ -28,9 +28,9 @@ else{
   const {data:c,error}=await db.from("member_cards").select("card_number,status,valid_from,valid_to,seasons(name),members(member_number,people(first_name,last_name),member_categories(name))").eq("id",id).single();
   if(error||!c){$("#card").textContent="Tessera non disponibile per questo account."}
   else{
-   const member=c.members||{},person=member.people||{};
-   $("#card").classList.toggle("inactive",c.status!=="active");
-   $("#card").innerHTML='<div class="head"><div class="brand"><div class="mark">P</div><div><strong>POLISPORTIVA SANT’ALBINO TERME</strong><small>ASSOCIAZIONE SPORTIVA DILETTANTISTICA</small></div></div><span class="status">'+esc(c.status.toUpperCase())+'</span></div>'+
+   const member=c.members||{},person=member.people||{},cardStatus=c.status==="active"&&c.valid_to<new Date().toISOString().slice(0,10)?"expired":c.status;
+   $("#card").classList.toggle("inactive",cardStatus!=="active");
+   $("#card").innerHTML='<div class="head"><div class="brand"><div class="mark">P</div><div><strong>POLISPORTIVA SANT’ALBINO TERME</strong><small>ASSOCIAZIONE SPORTIVA DILETTANTISTICA</small></div></div><span class="status">'+esc(cardStatus.toUpperCase())+'</span></div>'+
     '<div class="title">TESSERA ASSOCIATIVA</div><div class="name">'+esc((person.first_name||"")+" "+(person.last_name||""))+'</div><div class="category">'+esc(member.member_categories?.name||"Socio")+'</div>'+
     '<div class="number">'+esc(c.card_number)+'</div><div class="meta"><div><label>Stagione</label><strong>'+esc(c.seasons?.name||"—")+'</strong></div><div><label>Valida dal</label><strong>'+date(c.valid_from)+'</strong></div><div><label>Scadenza</label><strong>'+date(c.valid_to)+'</strong></div></div>'+
     '<div class="foot">POLISPORTIVA SANT’ALBINO TERME · TESSERA PERSONALE</div>';

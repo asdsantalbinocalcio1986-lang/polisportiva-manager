@@ -15,14 +15,14 @@
  <article class="card"><h2>I tuoi dati</h2><div id="personalData" class="rows muted">Caricamento…</div></article>
  <article class="card"><h2>Quote e pagamenti</h2><div id="payments" class="rows muted">Caricamento…</div></article>
  <article class="card"><h2>Ricevute</h2><div id="receipts" class="rows muted">Caricamento…</div></article>
- <article class="card"><h2>Documenti personali</h2><div id="documents" class="rows muted">Caricamento…</div></article>
+ <article class="card"><h2>Documenti personali</h2><div id="documents" class="rows muted">Caricamento…</div><form id="documentUploadForm" style="margin-top:14px"><label for="documentType">Tipo documento</label><select id="documentType" class="field" required></select><label for="documentFile">Carica documento (PDF, JPG o PNG)</label><input id="documentFile" class="field" type="file" accept="application/pdf,image/jpeg,image/png" required><button id="documentUploadButton" class="btn" style="margin-top:12px">Carica documento</button><p id="documentUploadMessage" class="muted"></p></form></article>
  <article class="card"><h2>Attività associative</h2><div id="activities" class="rows muted">Caricamento…</div></article>
 </div></section>
 </main>
 <script type="module">
 import {createClient} from "https://esm.sh/@supabase/supabase-js@2";
 const db=createClient("https://aaniqhmdmhvuiwfqyiya.supabase.co","sb_publishable__tzG47bjYvtYp7b-FNFq6g_KkqJo8Qk");
-const $=s=>document.querySelector(s),login=$("#login"),area=$("#area");
+const $=s=>document.querySelector(s),login=$("#login"),area=$("#area");let currentPersonId=null;
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function money(v){return new Intl.NumberFormat("it-IT",{style:"currency",currency:"EUR"}).format(Number(v||0))}
 function date(v){if(!v)return "—";const d=new Date(v+"T00:00:00");return isNaN(d)?"—":d.toLocaleDateString("it-IT")}
@@ -37,15 +37,16 @@ async function loadArea(){
  }
  if(!acc?.person_id){$("#alert").textContent="Questo account non risulta ancora collegato a un socio attivo. Contatta la segreteria.";$("#alert").classList.remove("hidden");return}
  const personId=acc.person_id;
- const [person,members,payments,docs,activities]=await Promise.all([
+ const [person,members,payments,docs,activities,types]=await Promise.all([
   db.from("people").select("first_name,last_name,email,phone,fiscal_code,birth_date,municipality").eq("id",personId).single(),
   db.from("members").select("id,member_number,status,admitted_on,member_categories(name),member_cards(card_number,status,valid_from,valid_to,seasons(name))").eq("person_id",personId).order("admitted_on",{ascending:false}),
   db.from("payments").select("id,fee_name_snapshot,amount_due,amount_received,status,method_code,paid_on,receipts(receipt_number,issued_on,amount,status)").eq("person_id",personId).order("created_at",{ascending:false}),
   db.from("person_documents").select("original_filename,storage_path,verification_status,created_at,document_types(name)").eq("person_id",personId).order("created_at",{ascending:false}),
-  db.from("member_activities").select("status,started_on,ended_on,activities(name),seasons(name),members!inner(person_id)").eq("members.person_id",personId).order("started_on",{ascending:false})
+  db.from("member_activities").select("status,started_on,ended_on,activities(name),seasons(name),members!inner(person_id)").eq("members.person_id",personId).order("started_on",{ascending:false}),
+  db.from("document_types").select("id,name,description").eq("is_active",true).in("applies_to",["person","member"]).order("name")
  ]);
  if(person.error){$("#alert").textContent="Dati socio non disponibili.";$("#alert").classList.remove("hidden");return}
- const p=person.data,member=members.data?.[0],cards=(members.data||[]).flatMap(m=>m.member_cards||[]).filter(x=>x.status==="issued");
+ currentPersonId=personId;const p=person.data,member=members.data?.[0],cards=(members.data||[]).flatMap(m=>m.member_cards||[]).filter(x=>x.status==="issued");
  $("#welcome").textContent="Ciao, "+p.first_name;
  $("#memberMeta").textContent=member?"Socio "+member.member_number+" · "+(member.member_categories?.name||"Associato"):"Profilo personale";
  $("#personalData").innerHTML=[row("Nome e cognome",p.first_name+" "+p.last_name),row("Email",p.email),row("Telefono",p.phone),row("Codice fiscale",p.fiscal_code),row("Data di nascita",date(p.birth_date)),row("Comune",p.municipality)].join("");
@@ -55,9 +56,24 @@ async function loadArea(){
  $("#receipts").innerHTML=allReceipts.length?allReceipts.map(x=>row(x.receipt_number,money(x.amount)+" · "+date(x.issued_on)+" · "+(x.fee||"Quota associativa"))).join(""):'<div class="muted">Nessuna ricevuta disponibile.</div>';
  const documentRows=await Promise.all((docs.data||[]).map(async x=>{let link="";if(x.storage_path){const {data:signed}=await db.storage.from("member-private-documents").createSignedUrl(x.storage_path,300);if(signed?.signedUrl)link='<a class="link" target="_blank" rel="noopener" href="'+esc(signed.signedUrl)+'">Apri documento</a>'}return '<div class="item"><strong>'+esc(x.original_filename||x.document_types?.name||"Documento")+'</strong><small>'+esc(x.verification_status)+' · '+date(x.created_at)+'</small>'+link+'</div>'}));
  $("#documents").innerHTML=documentRows.length?documentRows.join(""):'<div class="muted">Nessun documento caricato.</div>';
+ $("#documentType").innerHTML=(types.data||[]).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("")||'<option value="">Nessuna tipologia configurata</option>';$("#documentUploadButton").disabled=!(types.data||[]).length;
  $("#activities").innerHTML=activities.data?.length?activities.data.map(x=>row(x.activities?.name,x.seasons?.name+" · "+x.status)).join(""):'<div class="muted">Nessuna attività associata.</div>';
  $("#alert").classList.add("hidden");
 }
+
+$("#documentUploadForm").addEventListener("submit",async e=>{
+ e.preventDefault();const file=$("#documentFile").files?.[0],typeId=$("#documentType").value,msg=$("#documentUploadMessage"),btn=$("#documentUploadButton");
+ if(!currentPersonId||!file||!typeId){msg.textContent="Seleziona una tipologia e un file.";return}
+ if(!["application/pdf","image/jpeg","image/png"].includes(file.type)||file.size<1||file.size>20*1024*1024){msg.textContent="Formato non ammesso o file superiore a 20 MB.";return}
+ const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_").slice(-120),path=currentPersonId+"/"+crypto.randomUUID()+"-"+safeName;
+ btn.disabled=true;btn.textContent="Caricamento…";msg.textContent="Caricamento sicuro del documento…";
+ const {error:uploadError}=await db.storage.from("member-private-documents").upload(path,file,{contentType:file.type,cacheControl:"3600",upsert:false});
+ if(uploadError){msg.textContent=uploadError.message;btn.disabled=false;btn.textContent="Carica documento";return}
+ const {error}=await db.rpc("rpc_submit_person_document",{p_document_type_id:typeId,p_storage_path:path,p_original_filename:file.name,p_mime_type:file.type,p_file_size_bytes:file.size,p_season_id:null});
+ if(error){await db.storage.from("member-private-documents").remove([path]);msg.textContent=error.message;btn.disabled=false;btn.textContent="Carica documento";return}
+ msg.textContent="Documento caricato e inviato alla segreteria per la verifica.";$("#documentUploadForm").reset();btn.disabled=false;btn.textContent="Carica documento";await loadArea();
+});
+
 $("#loginForm").addEventListener("submit",async e=>{e.preventDefault();const b=$("#loginBtn");b.disabled=true;b.textContent="Accesso…";const {data,error}=await db.auth.signInWithPassword({email:$("#email").value.trim(),password:$("#password").value});b.disabled=false;b.textContent="Accedi";$("#loginMessage").textContent=error?"Credenziali non valide o invito non ancora completato.":"";if(data.session)show(data.session)});
 $("#logout").addEventListener("click",async()=>db.auth.signOut());
 function show(session){login.classList.toggle("hidden",!!session);area.classList.toggle("hidden",!session);if(session)loadArea()}

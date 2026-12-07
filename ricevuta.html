@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ricevuta · Polisportiva Sant'Albino Terme</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef2ec;color:#17231d;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}.wrap{max-width:760px;margin:36px auto;padding:0 16px}.actions{display:flex;justify-content:space-between;gap:12px;margin-bottom:14px}.btn{border:0;border-radius:9px;background:#1d5b3c;color:#fff;padding:10px 15px;font-weight:750;cursor:pointer}.btn.light{background:#e2eadc;color:#1d5b3c}.paper{background:white;border:1px solid #dfe5dc;border-radius:14px;padding:42px;box-shadow:0 12px 35px #15251c12}.head{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;border-bottom:2px solid #1d5b3c;padding-bottom:22px}.mark{width:48px;height:48px;border-radius:13px;background:#c8df83;color:#14251d;display:grid;place-items:center;font-size:26px;font-weight:900}.brand{display:flex;gap:13px;align-items:center}.brand h1{font-size:19px;line-height:1.15;margin:0}.brand p{margin:4px 0 0;color:#6b776f;font-size:11px;letter-spacing:.1em}.tag{border:1px solid #dce5d8;border-radius:99px;padding:5px 10px;color:#315d3b;font-size:10px;font-weight:850;letter-spacing:.08em}.title{margin:30px 0 6px;font-size:25px;letter-spacing:-.04em}.muted{color:#6b776f}.receiptNo{font-size:13px;font-weight:800;color:#1d5b3c}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:28px 0}.label{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:#78837b;font-weight:800}.value{font-size:14px;font-weight:700;margin-top:3px}.amount{margin-top:24px;padding:22px;background:#f5f8f2;border:1px solid #e3ebdd;border-radius:12px;display:flex;justify-content:space-between;align-items:center}.amount strong{font-size:28px;letter-spacing:-.04em}.description{padding:18px 0;border-bottom:1px solid #edf0ec}.foot{margin-top:30px;padding-top:18px;border-top:1px solid #e5eae2;color:#6b776f;font-size:11px}.void{color:#a43b35;font-weight:900;border:2px solid #a43b35;padding:6px 12px;transform:rotate(-4deg);display:inline-block}@media(max-width:560px){.paper{padding:24px}.head{align-items:flex-start}.grid{grid-template-columns:1fr}.actions{flex-wrap:wrap}}@media print{body{background:white}.wrap{margin:0 auto;padding:0;max-width:none}.paper{border:0;box-shadow:none;border-radius:0;padding:16mm}.actions{display:none}.void{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <div class="actions"><a href="./area-socio.html" style="color:#1d5b3c;text-decoration:none;font-weight:750">← Torna all'area socio</a><button class="btn" id="printBtn">Stampa / salva PDF</button></div>
+ <main class="paper" id="receipt"><div class="muted">Caricamento ricevuta…</div></main>
+</div>
+<script type="module">
+import {createClient} from "https://esm.sh/@supabase/supabase-js@2";
+const db=createClient("https://aaniqhmdmhvuiwfqyiya.supabase.co","sb_publishable__tzG47bjYvtYp7b-FNFq6g_KkqJo8Qk");
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money=(v,c="EUR")=>new Intl.NumberFormat("it-IT",{style:"currency",currency:c||"EUR"}).format(Number(v||0));
+const date=v=>v?new Date(v+"T00:00:00").toLocaleDateString("it-IT"):"—";
+$("#printBtn").addEventListener("click",()=>window.print());
+const {data:{session}}=await db.auth.getSession();
+if(!session){$("#receipt").innerHTML='<p>Sessione non valida. <a href="./index.html">Accedi</a> e riapri la ricevuta.</p>'}
+else{
+ const id=new URLSearchParams(location.search).get("id");
+ if(!id){$("#receipt").textContent="Ricevuta non specificata."}
+ else{
+  const {data:r,error}=await db.from("receipts").select("id,receipt_number,issued_on,amount,currency,description,status,payments(fee_name_snapshot,method_code,people(first_name,last_name),members(member_number))").eq("id",id).single();
+  if(error||!r){$("#receipt").innerHTML='<p>Ricevuta non disponibile per questo account.</p>'}
+  else{
+   const p=r.payments||{},person=p.people||{},member=p.members||{};
+   $("#receipt").innerHTML='<header class="head"><div class="brand"><div class="mark">P</div><div><h1>POLISPORTIVA SANT’ALBINO TERME</h1><p>GESTIONE ASSOCIATIVA</p></div></div><span class="tag">RICEVUTA</span></header>'+
+   '<h2 class="title">Ricevuta di pagamento</h2><div class="receiptNo">N. '+esc(r.receipt_number)+'</div>'+
+   (r.status==="cancelled"?'<p class="void">ANNULLATA</p>':'')+
+   '<div class="grid"><div><div class="label">Intestatario</div><div class="value">'+esc((person.first_name||"")+" "+(person.last_name||""))+'</div></div><div><div class="label">Numero socio</div><div class="value">'+esc(member.member_number||"—")+'</div></div><div><div class="label">Data emissione</div><div class="value">'+date(r.issued_on)+'</div></div><div><div class="label">Modalità di pagamento</div><div class="value">'+esc(p.method_code||"—")+'</div></div></div>'+
+   '<div class="description"><div class="label">Causale</div><div class="value">'+esc(r.description||p.fee_name_snapshot||"Quota associativa")+'</div></div>'+
+   '<div class="amount"><div><div class="label">Importo registrato</div><div class="muted">Valuta '+esc(r.currency||"EUR")+'</div></div><strong>'+money(r.amount,r.currency)+'</strong></div>'+
+   '<div class="foot">Documento generato dal gestionale associativo della Polisportiva Sant’Albino Terme. La ricevuta attesta il movimento registrato nel sistema. Per eventuali rettifiche rivolgersi alla segreteria.</div>';
+  }
+ }
+}
+</script>
+</body></html>

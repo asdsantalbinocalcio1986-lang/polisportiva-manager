@@ -81,29 +81,29 @@
 import {createClient} from "https://esm.sh/@supabase/supabase-js@2";
 const db=createClient("https://aaniqhmdmhvuiwfqyiya.supabase.co","sb_publishable__tzG47bjYvtYp7b-FNFq6g_KkqJo8Qk");
 const $=s=>document.querySelector(s), form=$("#applicationForm");
-let config={season:null,privacy:null,activities:[]},requestKey=crypto.randomUUID();
+let config={season:null,privacy:null,privacyDocs:[],activities:[]},requestKey=crypto.randomUUID();
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function age(date){if(!date)return 0;const b=new Date(date+"T00:00:00"),n=new Date();let a=n.getFullYear()-b.getFullYear();if(n.getMonth()<b.getMonth()||(n.getMonth()===b.getMonth()&&n.getDate()<b.getDate()))a--;return a}
-function showGuardian(){const minor=age(form.elements.birth_date.value)<18;$("#guardianPanel").classList.toggle("hidden",!minor);["guardian_first_name","guardian_last_name","guardian_birth_date","guardian_fiscal_code","guardian_email"].forEach(n=>form.elements[n].required=minor);form.elements.guardian_privacy_accepted.required=minor}
-form.elements.birth_date.addEventListener("change",showGuardian);
-function setStatus(text,kind=""){const el=$("#availability");el.textContent=text;el.className="status "+kind}
+function showGuardian(){const minor=age(form.elements.birth_date.value)<18;$("#guardianPanel").classList.toggle("hidden",!minor);["guardian_first_name","guardian_last_name","guardian_birth_date","guardian_fiscal_code","guardian_email"].forEach(n=>form.elements[n].required=minor);form.elements.guardian_privacy_accepted.required=minor;updatePrivacySelection()}
+function updatePrivacySelection(){const minor=age(form.elements.birth_date.value)<18;config.privacy=config.privacyDocs.find(x=>x.document_kind===(minor?"minor_notice":"privacy_notice"))||null;const p=config.privacy;$("#privacyText").textContent=p?"Informativa: "+p.title+" · versione "+p.version+(p.content_storage_path?" (documento caricato)":" (file integrale non disponibile)"):"Informativa "+(minor?"per minorenni":"privacy ordinaria")+" non disponibile."}
 async function load(){
  const [s,a,c,o,d]=await Promise.all([
   db.from("seasons").select("id,name,starts_on,ends_on").eq("status","open").order("starts_on"),
   db.from("activities").select("id,name,description").eq("is_active",true).order("sort_order"),
   db.from("member_categories").select("id,name").eq("is_active",true).order("sort_order"),
   db.from("origin_areas").select("id,name").eq("is_active",true).order("sort_order"),
-  db.from("privacy_documents").select("id,title,version,document_kind,content_storage_path").eq("is_active",true).lte("effective_from",new Date().toISOString().slice(0,10)).order("effective_from",{ascending:false})
+  db.from("privacy_documents").select("id,title,version,document_kind,content_storage_path,effective_to").eq("is_active",true).lte("effective_from",new Date().toISOString().slice(0,10)).order("effective_from",{ascending:false})
  ]);
- const privacy=(d.data||[]).find(x=>["privacy_notice","minor_notice"].includes(x.document_kind));
- config={season:s.data?.[0]||null,privacy:privacy||null,activities:a.data||[]};
+ config={season:s.data?.[0]||null,privacy:null,privacyDocs:(d.data||[]).filter(x=>!x.effective_to||x.effective_to>=new Date().toISOString().slice(0,10)),activities:a.data||[]};
+ updatePrivacySelection();
  $("#season").innerHTML='<option value="">Seleziona stagione</option>'+(s.data||[]).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");
  $("#area").innerHTML='<option value="">Nessuna indicazione</option>'+(o.data||[]).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");
  $("#category").innerHTML='<option value="">Da definire con la segreteria</option>'+(c.data||[]).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");
  $("#activities").innerHTML=config.activities.length?config.activities.map(x=>'<label class="choice"><input type="checkbox" name="activity_ids" value="'+esc(x.id)+'"><span><strong>'+esc(x.name)+'</strong><br><span class="hint">'+esc(x.description||"")+'</span></span></label>').join(""):'<span class="muted">Nessuna attività attualmente configurata.</span>';
- const missing=[];if(!config.season)missing.push("una stagione aperta");if(!config.activities.length)missing.push("almeno un'attività sportiva");if(!config.privacy)missing.push("l'informativa privacy ufficiale");
- $("#privacyText").textContent=privacy?"Informativa: "+privacy.title+" · versione "+privacy.version+(privacy.content_storage_path?" (documento disponibile nell'archivio)":" (file integrale non ancora caricato)"):"L'informativa privacy ufficiale non è stata ancora pubblicata. Non raccogliamo richieste finché non sarà disponibile.";
- if(!privacy||!privacy.content_storage_path)missing.push("il file integrale dell'informativa privacy");
+ const missing=[];if(!config.season)missing.push("una stagione aperta");if(!config.activities.length)missing.push("almeno un'attività sportiva");
+ const adultDoc=config.privacyDocs.find(x=>x.document_kind==="privacy_notice"),minorDoc=config.privacyDocs.find(x=>x.document_kind==="minor_notice");
+ if(!adultDoc||!minorDoc)missing.push("le informative privacy ufficiali per adulti e minorenni");
+ if(!adultDoc?.content_storage_path||!minorDoc?.content_storage_path)missing.push("i file integrali delle informative privacy");
  $("#configSummary").textContent=missing.length?"Configurazione ancora incompleta: "+missing.join(", ")+".":"Configurazione pubblica pronta.";
  if(missing.length){setStatus("Le iscrizioni online non sono ancora attive. Il modulo è in preparazione e non accetta dati personali.");$("#submitBtn").disabled=true;form.classList.remove("hidden")}
  else {setStatus("Le iscrizioni online sono disponibili per "+config.season.name+".","ok");$("#submitBtn").disabled=false;form.classList.remove("hidden")}

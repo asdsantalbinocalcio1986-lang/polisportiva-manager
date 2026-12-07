@@ -96,7 +96,7 @@ function setRows(target,headers,rows){const el=$(target);if(!rows.length){el.inn
 function statusTag(s){const v=String(s||"—");return '<span class="status '+esc(v)+'">'+esc(v.replaceAll("_"," "))+'</span>'}
 async function boot(){
  const {data:acc,error:ae}=await supabase.rpc("rpc_get_my_access");
- if(ae){$("#accessWarning").textContent="Impossibile verificare i permessi dell'account. Contatta l'amministratore.";$("#accessWarning").classList.remove("hidden");return}
+ if(ae){$("#accessWarning").textContent="Impossibile verificare i permessi dell'account. Contatta l'amministratore.";$("#accessWarning").classList.remove("hidden");$("[data-page=members],[data-page=applications],[data-page=payments],[data-page=documents],[data-page=communications],[data-page=settings]").forEach(x=>x.classList.add("hidden"));return}
  access=acc||{};const roles=(access.roles||[]).map(x=>x.role_code);
  const admin=roles.some(x=>["super_admin","administrator","secretariat"].includes(x));canManageRoles=roles.some(x=>["super_admin","administrator"].includes(x));$("#staffRolePanel").classList.toggle("hidden",!canManageRoles);
  const board=roles.includes("board_decision_recorder"),activity=roles.includes("activity_manager");canRecordDecisions=board;canManagePayments=admin;

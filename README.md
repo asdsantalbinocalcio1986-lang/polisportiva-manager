@@ -9,6 +9,9 @@ Applicazione web indipendente per la gestione associativa e dei tesseramenti del
 
 ## Stato attuale
 - Portale di accesso con Supabase Auth.
+- Portale pubblico per richieste di ammissione, con controlli server-side su stagione, attività, codice fiscale, informative privacy, quota e modalità di pagamento.
+- Richieste collegate alle attività scelte e preventivo quota con importo e metodo di pagamento storicizzati al momento dell’invio.
+- Procedura di ammissione e rigetto subordinata alla decisione del Consiglio Direttivo, con riferimenti di verbale, registro soci, numero socio, iscrizione alle attività e generazione della posizione di pagamento.
 - Dashboard amministrativa responsive con panoramica, anagrafica soci, domande, pagamenti, documenti e impostazioni.
 - Elenchi e indicatori collegati al database e filtrati dalle policy RLS.
 - Consultazione delle configurazioni pubbliche: stagioni aperte, attività, tipologie di quota e modalità di pagamento.
@@ -22,7 +25,9 @@ Applicazione web indipendente per la gestione associativa e dei tesseramenti del
 - RLS attiva su tutte le 33 tabelle applicative.
 - Ruoli `anon` e `authenticated` senza privilegi diretti di inserimento, modifica, eliminazione o TRUNCATE sulle tabelle applicative.
 - `anon` può leggere soltanto le 10 tabelle con contenuti pubblici; `authenticated` può leggere le tabelle applicative, sempre filtrate da RLS.
-- Le scritture dovranno passare da RPC server-side con controlli espliciti del ruolo e audit.
+- Le scritture passano da RPC server-side con controlli espliciti del ruolo e audit.
+- Il modulo pubblico non può inserire direttamente record: invia la domanda tramite RPC dedicata, con controllo honeypot, chiave idempotente, limite di invii per email e validazione del codice fiscale (struttura e carattere di controllo).
+- Le ammissioni e i rigetti sono registrati soltanto dal ruolo `board_decision_recorder`; la segreteria può gestire la pratica ma non sostituire la delibera del Consiglio Direttivo.
 - Lo schema `private` non è esposto ai client.
 - Le funzioni RPC sensibili sono `SECURITY DEFINER` intenzionali: derivano l'identità da `auth.uid()`, verificano i ruoli richiesti e non si fidano dell'identificativo attore inviato dal client.
 - `account_invitation_jobs` resta senza policy RLS e accessibile solo al backend tramite `service_role`.

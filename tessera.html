@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tessera digitale · Polisportiva Sant'Albino Terme</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef2ec;color:#17231d;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}.wrap{max-width:680px;margin:40px auto;padding:0 16px}.actions{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}.btn{border:0;border-radius:9px;background:#1d5b3c;color:white;padding:10px 15px;font-weight:750;cursor:pointer}.card{position:relative;overflow:hidden;background:linear-gradient(135deg,#14251d,#1d5b3c);color:white;border-radius:22px;padding:34px;min-height:360px;box-shadow:0 18px 50px #10231933}.card:after{content:"";position:absolute;width:260px;height:260px;border:1px solid #ffffff22;border-radius:50%;right:-70px;bottom:-130px;box-shadow:0 0 0 24px #ffffff08,0 0 0 48px #ffffff06}.head{display:flex;justify-content:space-between;align-items:center;gap:12px}.brand{display:flex;align-items:center;gap:12px}.mark{width:44px;height:44px;background:#c8df83;color:#14251d;border-radius:12px;display:grid;place-items:center;font-size:24px;font-weight:900}.brand strong{display:block;font-size:14px;letter-spacing:.04em}.brand small{color:#c6d5ca;font-size:10px;letter-spacing:.15em}.status{border:1px solid #ffffff66;border-radius:99px;padding:5px 10px;font-size:10px;font-weight:850;letter-spacing:.1em}.title{margin-top:42px;font-size:11px;color:#c8df83;letter-spacing:.18em;font-weight:850}.name{font-size:27px;font-weight:850;letter-spacing:-.04em;margin:4px 0}.category{color:#d5e0d7}.number{font-size:19px;letter-spacing:.12em;font-weight:850;margin-top:27px}.meta{display:flex;gap:35px;margin-top:19px}.meta label{display:block;color:#b9cbbf;font-size:9px;text-transform:uppercase;letter-spacing:.13em}.meta strong{display:block;font-size:12px;margin-top:3px}.foot{position:absolute;left:34px;bottom:22px;font-size:9px;letter-spacing:.12em;color:#b9cbbf}.warning{margin-top:15px;color:#6b776f;font-size:12px;text-align:center}.inactive{background:#5b2b25}.inactive .title{color:#ffd2bd}@media(max-width:540px){.card{padding:25px;min-height:340px}.name{font-size:23px}.meta{gap:20px}.foot{left:25px}}@media print{body{background:white}.wrap{margin:0 auto;padding:0;max-width:none}.actions,.warning{display:none}.card{box-shadow:none;-webkit-print-color-adjust:exact;print-color-adjust:exact;margin:20mm auto;max-width:160mm}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <div class="actions"><a href="./area-socio.html" style="color:#1d5b3c;text-decoration:none;font-weight:750">← Torna all'area socio</a><button class="btn" id="printBtn">Stampa / salva PDF</button></div>
+ <main id="card" class="card"><div>Caricamento tessera…</div></main>
+ <p class="warning">Tessera digitale personale. L'esibizione non sostituisce eventuali documenti federali o certificazioni richieste per l'attività sportiva.</p>
+</div>
+<script type="module">
+import {createClient} from "https://esm.sh/@supabase/supabase-js@2";
+const db=createClient("https://aaniqhmdmhvuiwfqyiya.supabase.co","sb_publishable__tzG47bjYvtYp7b-FNFq6g_KkqJo8Qk");
+const $=s=>document.querySelector(s),esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const date=v=>v?new Date(v+"T00:00:00").toLocaleDateString("it-IT"):"—";
+$("#printBtn").addEventListener("click",()=>window.print());
+const {data:{session}}=await db.auth.getSession();
+if(!session){$("#card").textContent="Sessione non valida. Accedi all'area socio e riapri la tessera."}
+else{
+ const id=new URLSearchParams(location.search).get("id");
+ if(!id){$("#card").textContent="Tessera non specificata."}
+ else{
+  const {data:c,error}=await db.from("member_cards").select("card_number,status,valid_from,valid_to,seasons(name),members(member_number,people(first_name,last_name),member_categories(name))").eq("id",id).single();
+  if(error||!c){$("#card").textContent="Tessera non disponibile per questo account."}
+  else{
+   const member=c.members||{},person=member.people||{};
+   $("#card").classList.toggle("inactive",c.status!=="active");
+   $("#card").innerHTML='<div class="head"><div class="brand"><div class="mark">P</div><div><strong>POLISPORTIVA SANT’ALBINO TERME</strong><small>ASSOCIAZIONE SPORTIVA DILETTANTISTICA</small></div></div><span class="status">'+esc(c.status.toUpperCase())+'</span></div>'+
+    '<div class="title">TESSERA ASSOCIATIVA</div><div class="name">'+esc((person.first_name||"")+" "+(person.last_name||""))+'</div><div class="category">'+esc(member.member_categories?.name||"Socio")+'</div>'+
+    '<div class="number">'+esc(c.card_number)+'</div><div class="meta"><div><label>Stagione</label><strong>'+esc(c.seasons?.name||"—")+'</strong></div><div><label>Valida dal</label><strong>'+date(c.valid_from)+'</strong></div><div><label>Scadenza</label><strong>'+date(c.valid_to)+'</strong></div></div>'+
+    '<div class="foot">POLISPORTIVA SANT’ALBINO TERME · TESSERA PERSONALE</div>';
+  }
+ }
+}
+</script>
+</body></html>

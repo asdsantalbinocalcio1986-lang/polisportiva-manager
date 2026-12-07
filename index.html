@@ -67,7 +67,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const supabase=createClient("https://aaniqhmdmhvuiwfqyiya.supabase.co","sb_publishable__tzG47bjYvtYp7b-FNFq6g_KkqJo8Qk");
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const login=$("#login"),app=$("#app"),msg=$("#loginMsg");
-let currentSession=null,access=null,canRecordDecisions=false,cache={members:[],applications:[],payments:[]},activePage="home";
+let currentSession=null,access=null,canRecordDecisions=false,canManagePayments=false,cache={members:[],applications:[],payments:[]},activePage="home";
 const titles={home:["Panoramica","Gestione associativa e tesseramenti"],members:["Soci","Anagrafica e registro associativo"],applications:["Iscrizioni","Domande di ammissione e rinnovi"],payments:["Quote e pagamenti","Movimenti e verifiche"],documents:["Documenti","Archivio e documentazione associativa"],settings:["Impostazioni","Parametri e configurazione gestionale"]};
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function money(v){return new Intl.NumberFormat("it-IT",{style:"currency",currency:"EUR"}).format(Number(v||0))}
@@ -82,7 +82,7 @@ async function boot(){
  if(ae){$("#accessWarning").textContent="Impossibile verificare i permessi dell'account. Contatta l'amministratore.";$("#accessWarning").classList.remove("hidden");return}
  access=acc||{};const roles=(access.roles||[]).map(x=>x.role_code);
  const admin=roles.some(x=>["super_admin","administrator","secretariat"].includes(x));
- const board=roles.includes("board_decision_recorder"),activity=roles.includes("activity_manager");canRecordDecisions=board;
+ const board=roles.includes("board_decision_recorder"),activity=roles.includes("activity_manager");canRecordDecisions=board;canManagePayments=admin;
  if(!admin&&!board&&!activity){$("#accessWarning").innerHTML="<strong>Account autenticato, accesso gestionale non ancora abilitato.</strong><br>Il profilo non ha ancora un ruolo operativo assegnato. Per sicurezza non vengono caricati dati associativi.";$("#accessWarning").classList.remove("hidden");["countMembers","countApplications","countPayments"].forEach(x=>$("#"+x).textContent="—");$("#recentActivity").textContent="In attesa dell'abilitazione del ruolo.";return}
  $("#accessWarning").classList.toggle("hidden",admin);
  if(!admin)$("#accessWarning").textContent=board?"Profilo con ruolo di verbalizzazione delle decisioni del Consiglio Direttivo. Le funzioni disponibili sono limitate.":"Profilo responsabile di attività sportiva: la visibilità è limitata all'ambito autorizzato.";
@@ -104,11 +104,12 @@ async function loadOverview(){
 }
 async function loadMembers(){
  $("#membersTable").innerHTML='<div class="empty">Caricamento…</div>';
- const {data,error}=await supabase.from("members").select("id,member_number,status,admitted_on,people(first_name,last_name,email),member_categories(name)").order("created_at",{ascending:false}).limit(500);
+ const {data,error}=await supabase.from("members").select("id,member_number,status,admitted_on,people(first_name,last_name,email),member_categories(name),member_cards(card_number,status,valid_to)").order("created_at",{ascending:false}).limit(500);
  if(error){$("#membersTable").innerHTML='<div class="empty">Elenco non disponibile per il ruolo corrente.</div>';return}
  cache.members=data||[];renderMembers();
 }
-function renderMembers(){const q=($("#memberSearch").value||"").toLowerCase();const rows=cache.members.filter(x=>[x.member_number,x.people?.first_name,x.people?.last_name,x.people?.email].join(" ").toLowerCase().includes(q)).map(x=>'<tr><td><strong>'+esc(x.member_number||"—")+'</strong></td><td>'+esc((x.people?.first_name||"")+" "+(x.people?.last_name||""))+'</td><td>'+esc(x.people?.email||"—")+'</td><td>'+esc(x.member_categories?.name||"—")+'</td><td>'+date(x.admitted_on)+'</td><td>'+statusTag(x.status)+'</td></tr>');setRows("#membersTable",["N. socio","Nominativo","Email","Categoria","Ammissione","Stato"],rows)}
+function renderMembers(){const q=($("#memberSearch").value||"").toLowerCase();const rows=cache.members.filter(x=>[x.member_number,x.people?.first_name,x.people?.last_name,x.people?.email].join(" ").toLowerCase().includes(q)).map(x=>{const card=(x.member_cards||[]).find(k=>k.status==="issued");return '<tr><td><strong>'+esc(x.member_number||"—")+'</strong></td><td>'+esc((x.people?.first_name||"")+" "+(x.people?.last_name||""))+'</td><td>'+esc(x.people?.email||"—")+'</td><td>'+esc(x.member_categories?.name||"—")+'</td><td>'+date(x.admitted_on)+'</td><td>'+statusTag(x.status)+'</td><td>'+(card?'<strong>'+esc(card.card_number)+'</strong><br><small>Valida fino al '+date(card.valid_to)+'</small>':"In attesa di pagamento")+'</td></tr>'});setRows("#membersTable",["N. socio","Nominativo","Email","Categoria","Ammissione","Stato","Tessera digitale"],rows)}
+
 async function loadApplications(){
  $("#applicationsTable").innerHTML='<div class="empty">Caricamento…</div>';
  const {data,error}=await supabase.from("membership_applications").select("id,application_number,application_type,status,submitted_at,decision_date,people(first_name,last_name,email),seasons(name),application_activity_requests(activities(name))").order("created_at",{ascending:false}).limit(500);
@@ -119,11 +120,12 @@ function renderApplications(){const q=($("#applicationSearch").value||"").toLowe
 
 async function loadPayments(){
  $("#paymentsTable").innerHTML='<div class="empty">Caricamento…</div>';
- const {data,error}=await supabase.from("payments").select("id,method_code,status,amount_due,amount_received,paid_on,created_at,people(first_name,last_name)").order("created_at",{ascending:false}).limit(500);
+ const {data,error}=await supabase.from("payments").select("id,method_code,status,amount_due,amount_received,paid_on,created_at,fee_name_snapshot,people(first_name,last_name),receipts(receipt_number,issued_on,amount,status)").order("created_at",{ascending:false}).limit(500);
  if(error){$("#paymentsTable").innerHTML='<div class="empty">I pagamenti non sono accessibili con il ruolo corrente.</div>';return}
  cache.payments=data||[];renderPayments();
 }
-function renderPayments(){const q=($("#paymentSearch").value||"").toLowerCase();const rows=cache.payments.filter(x=>[x.method_code,x.status,x.people?.first_name,x.people?.last_name].join(" ").toLowerCase().includes(q)).map(x=>'<tr><td>'+esc((x.people?.first_name||"")+" "+(x.people?.last_name||""))+'</td><td>'+esc(x.method_code)+'</td><td>'+money(x.amount_due)+'</td><td>'+money(x.amount_received)+'</td><td>'+date(x.paid_on)+'</td><td>'+statusTag(x.status)+'</td></tr>');setRows("#paymentsTable",["Socio","Metodo","Dovuto","Incassato","Data","Stato"],rows)}
+function renderPayments(){const q=($("#paymentSearch").value||"").toLowerCase();const rows=cache.payments.filter(x=>[x.method_code,x.status,x.fee_name_snapshot,x.people?.first_name,x.people?.last_name].join(" ").toLowerCase().includes(q)).map(x=>{const receipt=(x.receipts||[]).filter(r=>r.status==="issued").map(r=>esc(r.receipt_number)+" · "+money(r.amount)).join("<br>")||"—";const balance=Math.max(0,Number(x.amount_due)-Number(x.amount_received));const action=canManagePayments&&balance>0&&["pending","partially_paid","proof_uploaded"].includes(x.status)?'<button class="btn small" data-record-payment="'+esc(x.id)+'" data-balance="'+balance+'">Registra incasso</button>':"—";return '<tr><td>'+esc((x.people?.first_name||"")+" "+(x.people?.last_name||""))+'</td><td>'+esc(x.fee_name_snapshot||"Quota")+'</td><td>'+esc(x.method_code)+'</td><td>'+money(x.amount_due)+'</td><td>'+money(x.amount_received)+'</td><td>'+date(x.paid_on)+'</td><td>'+receipt+'</td><td>'+statusTag(x.status)+'</td><td>'+action+'</td></tr>'});setRows("#paymentsTable",["Socio","Quota","Metodo","Dovuto","Incassato","Data","Ricevuta","Stato","Operazione"],rows)}
+
 async function loadSettings(){
  const [s,a,f,p]=await Promise.all([
   supabase.from("seasons").select("name,starts_on,ends_on,status").order("starts_on",{ascending:false}),
@@ -143,6 +145,25 @@ $("#nav").addEventListener("click",e=>{const b=e.target.closest("[data-page]");i
 $$("[data-go]").forEach(b=>b.addEventListener("click",()=>setPage(b.dataset.go)));
 $("#refreshBtn").addEventListener("click",()=>{loadOverview();loadSettings();toast("Dati aggiornati")});
 $("#memberRefresh").addEventListener("click",loadMembers);$("#applicationRefresh").addEventListener("click",loadApplications);$("#paymentRefresh").addEventListener("click",loadPayments);
+
+
+$("#paymentsTable").addEventListener("click",async e=>{
+ const button=e.target.closest("[data-record-payment]");if(!button)return;
+ const balance=Number(button.dataset.balance);
+ const raw=window.prompt("Importo effettivamente incassato (saldo residuo "+money(balance)+"):",balance.toFixed(2));
+ if(raw===null)return;
+ const amount=Number(raw.replace(",","."));
+ if(!Number.isFinite(amount)||amount<=0||amount>balance){toast("Importo non valido o superiore al saldo residuo.");return}
+ const reference=window.prompt("Riferimento pagamento (facoltativo):","")||null;
+ const notes=window.prompt("Note interne (facoltative):","")||null;
+ const dateValue=window.prompt("Data incasso (AAAA-MM-GG):",new Date().toISOString().slice(0,10));
+ if(!dateValue)return;
+ button.disabled=true;
+ const {data,error}=await supabase.rpc("rpc_record_verified_payment_transaction",{p_actor_user_id:currentSession.user.id,p_payment_id:button.dataset.recordPayment,p_transaction_type:"receipt",p_amount:amount,p_transaction_on:dateValue,p_reference:reference,p_notes:notes});
+ if(error){toast(error.message||"Registrazione non riuscita");button.disabled=false;return}
+ toast("Incasso verificato e registrato. Ricevuta generata.");
+ await Promise.all([loadPayments(),loadOverview(),loadMembers()]);
+});
 
 $("#applicationsTable").addEventListener("click",async e=>{
  const approve=e.target.closest("[data-approve]"),reject=e.target.closest("[data-reject]");

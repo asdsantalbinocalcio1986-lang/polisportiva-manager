@@ -80,3 +80,6 @@ Gli amministratori possono invitare operatori e assegnare ruoli distinti: segret
 
 
 Per il primo accesso amministrativo, creare l'utente in Supabase Auth e seguire la procedura una tantum in [docs/bootstrap-first-admin.md](docs/bootstrap-first-admin.md). Dopo il bootstrap, gli inviti e le assegnazioni dei ruoli si gestiscono dall'interfaccia.
+
+
+La checklist delle impostazioni Auth, dei dati associativi e dei collaudi è in [docs/production-readiness-checklist.md](docs/production-readiness-checklist.md).

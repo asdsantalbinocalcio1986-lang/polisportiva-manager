@@ -212,6 +212,9 @@ async function loadSettings(){
  fill("#feeList",f.data,x=>'<div class="list-row"><div><strong>'+esc(x.name)+'</strong><small>'+esc(x.fee_kind)+(x.is_active?"":" · disattiva") +'</small></div><div>'+statusTag(x.selectable_publicly?"pubblica":"riservata")+' <button class="btn light small" data-toggle-fee="'+esc(x.id)+'">'+(x.is_active?"Disattiva":"Attiva")+'</button></div></div>');
  fill("#methodList",p.data,x=>'<div class="list-row"><div><strong>'+esc(x.label)+'</strong><small>'+esc(x.method_code)+'</small></div><div>'+statusTag(x.is_enabled?"attivo":"disattivo")+' <button class="btn light small" data-toggle-payment="'+esc(x.id)+'">'+(x.is_enabled?"Disattiva":"Attiva")+'</button></div></div>');
  $("#feeSeason").innerHTML='<option value="">Tariffa generale</option>'+(s.data||[]).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");
+ $("#feePriceSeason").innerHTML='<option value="">Tariffa generale</option>'+(s.data||[]).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");
+ $("#feeTypePriceSelect").innerHTML=(f.data||[]).filter(x=>x.is_active).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");
+
 }
 
 const formVal=(form,name)=>String(form.elements[name]?.value||"").trim();

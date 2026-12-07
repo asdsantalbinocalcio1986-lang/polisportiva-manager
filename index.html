@@ -36,6 +36,7 @@
    <button data-page="applications"><span class="ico">▤</span>Iscrizioni</button>
    <button data-page="payments"><span class="ico">€</span>Quote e pagamenti</button>
    <button data-page="documents"><span class="ico">▧</span>Documenti</button>
+   <button data-page="communications"><span class="ico">✉</span>Comunicazioni</button>
    <button data-page="settings"><span class="ico">⚙</span>Impostazioni</button>
   </nav>
   <div class="side-foot">Polisportiva Sant'Albino Terme<br>Gestionale associativo</div>
@@ -59,6 +60,7 @@
   <section class="page" id="page-applications"><h2 class="section-title">Domande di iscrizione</h2><p class="section-sub">Nuove ammissioni e rinnovi da gestire secondo lo Statuto.</p><div class="toolbar"><input id="applicationSearch" class="field" placeholder="Cerca domanda o nominativo"><button class="btn light small" id="applicationRefresh">Aggiorna elenco</button></div><div id="applicationsTable" class="table-wrap"><div class="empty">Caricamento…</div></div></section>
   <section class="page" id="page-payments"><h2 class="section-title">Quote e pagamenti</h2><p class="section-sub">Situazione dei pagamenti e verifica dei movimenti ricevuti.</p><div class="toolbar"><input id="paymentSearch" class="field" placeholder="Cerca pagamento o nominativo"><button class="btn light small" id="paymentRefresh">Aggiorna elenco</button></div><div id="paymentsTable" class="table-wrap"><div class="empty">Caricamento…</div></div></section>
   <section class="page" id="page-documents"><h2 class="section-title">Documenti</h2><p class="section-sub">Documenti associativi, privacy e documentazione dei soci.</p><div class="grid" style="margin-top:16px"><article class="card"><h3>Documenti personali</h3><p class="muted">Archivio riservato collegato all'anagrafica del socio.</p><span class="status">In configurazione</span></article><article class="card"><h3>Privacy e consensi</h3><p class="muted">Versioni informative, consensi e tracciamento delle accettazioni.</p><span class="status">Struttura predisposta</span></article><article class="card"><h3>Tessere digitali</h3><p class="muted">Emissione dopo approvazione e verifica del pagamento.</p><span class="status">Emissione automatica a saldo verificato</span></article></div><article id="adminDocumentReview" class="card" style="margin-top:15px"><div class="card-head"><h2>Documenti da verificare</h2><button class="btn light small" id="documentReviewRefresh">Aggiorna</button></div><div id="pendingDocuments" class="empty">Caricamento…</div></article></section>
+  <section class="page" id="page-communications"><h2 class="section-title">Comunicazioni</h2><p class="section-sub">Avvisi e messaggi destinati ai soci o agli operatori.</p><div class="split"><article class="card"><div class="card-head"><h2>Nuova comunicazione</h2></div><form id="communicationForm"><label>Titolo *</label><input class="field" name="title" required maxlength="160"><label>Testo *</label><textarea class="field" name="body" rows="6" required></textarea><label>Destinatari</label><select class="field" name="visibility"><option value="members">Tutti i soci attivi</option><option value="public">Comunicazione pubblica</option><option value="staff">Solo operatori</option></select><label>Pubblicazione</label><select class="field" name="status"><option value="draft">Bozza</option><option value="published">Pubblica subito</option></select><button class="btn full">Salva comunicazione</button></form></article><article class="card"><div class="card-head"><h2>Archivio comunicazioni</h2><button class="btn light small" id="communicationRefresh">Aggiorna</button></div><div id="communicationsList" class="list muted">Caricamento…</div></article></div></section>
   <section class="page" id="page-settings"><h2 class="section-title">Impostazioni</h2><p class="section-sub">Configurazioni pubbliche e parametri gestionali.</p>
 <div class="grid" style="margin-top:16px"><article class="card"><h3>Stagioni associative</h3><div id="seasonList" class="list muted" style="margin-top:12px">Caricamento…</div></article><article class="card"><h3>Attività sportive</h3><div id="activityList" class="list muted" style="margin-top:12px">Caricamento…</div></article><article class="card"><h3>Tipologie di quota</h3><div id="feeList" class="list muted" style="margin-top:12px">Caricamento…</div></article><article class="card"><h3>Modalità di pagamento</h3><div id="methodList" class="list muted" style="margin-top:12px">Caricamento…</div></article></div>
 <div class="callout" style="margin-top:15px">Le quote sono storicizzate per stagione e periodo: ogni nuova tariffa conserva lo storico precedente.</div>
@@ -82,7 +84,7 @@ const supabase=createClient("https://aaniqhmdmhvuiwfqyiya.supabase.co","sb_publi
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const login=$("#login"),app=$("#app"),msg=$("#loginMsg");
 let currentSession=null,access=null,canRecordDecisions=false,canManagePayments=false,cache={members:[],applications:[],payments:[]},activePage="home";
-const titles={home:["Panoramica","Gestione associativa e tesseramenti"],members:["Soci","Anagrafica e registro associativo"],applications:["Iscrizioni","Domande di ammissione e rinnovi"],payments:["Quote e pagamenti","Movimenti e verifiche"],documents:["Documenti","Archivio e documentazione associativa"],settings:["Impostazioni","Parametri e configurazione gestionale"]};
+const titles={home:["Panoramica","Gestione associativa e tesseramenti"],members:["Soci","Anagrafica e registro associativo"],applications:["Iscrizioni","Domande di ammissione e rinnovi"],payments:["Quote e pagamenti","Movimenti e verifiche"],documents:["Documenti","Archivio e documentazione associativa"],settings:["Impostazioni","Parametri e configurazione gestionale"],communications:["Comunicazioni","Avvisi e messaggi associativi"]};
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function money(v){return new Intl.NumberFormat("it-IT",{style:"currency",currency:"EUR"}).format(Number(v||0))}
 function date(v){if(!v)return "—";const d=new Date(v+"T00:00:00");return isNaN(d)?"—":d.toLocaleDateString("it-IT")}
@@ -98,7 +100,7 @@ async function boot(){
  const admin=roles.some(x=>["super_admin","administrator","secretariat"].includes(x));
  const board=roles.includes("board_decision_recorder"),activity=roles.includes("activity_manager");canRecordDecisions=board;canManagePayments=admin;
  if(!admin&&!board&&!activity){$("#accessWarning").innerHTML="<strong>Account autenticato, accesso gestionale non ancora abilitato.</strong><br>Il profilo non ha ancora un ruolo operativo assegnato. Per sicurezza non vengono caricati dati associativi.";$("#accessWarning").classList.remove("hidden");["countMembers","countApplications","countPayments"].forEach(x=>$("#"+x).textContent="—");$("#recentActivity").textContent="In attesa dell'abilitazione del ruolo.";return}
- $("#accessWarning").classList.toggle("hidden",admin);$("#adminConfig").classList.toggle("hidden",!admin);$("#adminDocumentReview").classList.toggle("hidden",!admin);
+ $("#accessWarning").classList.toggle("hidden",admin);$("#adminConfig").classList.toggle("hidden",!admin);$("#adminDocumentReview").classList.toggle("hidden",!admin);$("[data-page=communications]").forEach(x=>x.classList.toggle("hidden",!admin));
  if(!admin)$("#accessWarning").textContent=board?"Profilo con ruolo di verbalizzazione delle decisioni del Consiglio Direttivo. Le funzioni disponibili sono limitate.":"Profilo responsabile di attività sportiva: la visibilità è limitata all'ambito autorizzato.";
  await Promise.all([loadOverview(),loadSettings()]);if(admin)loadPendingDocuments();
 }
@@ -180,6 +182,20 @@ $("#pendingDocuments").addEventListener("click",async e=>{
  const {error}=await supabase.rpc("rpc_verify_person_document",{p_document_id:id,p_approved:!!approve,p_notes:notes||null});
  if(error){toast(error.message||"Verifica non riuscita");return}
  toast(approve?"Documento verificato.":"Documento rifiutato.");await loadPendingDocuments();
+});
+
+async function loadCommunicationsAdmin(){
+ const {data,error}=await supabase.from("communications").select("id,title,body,visibility,status,publish_at,created_at").order("created_at",{ascending:false}).limit(100);
+ if(error){$("#communicationsList").textContent="Archivio non disponibile per il ruolo corrente.";return}
+ $("#communicationsList").innerHTML=data?.length?data.map(x=>'<div class="list-row"><div><strong>'+esc(x.title)+'</strong><small>'+esc(x.visibility)+' · '+esc(x.status)+' · '+date((x.publish_at||x.created_at)?.slice(0,10))+'</small><small>'+esc(x.body.slice(0,140))+(x.body.length>140?"…":"")+'</small></div>'+statusTag(x.status)+'</div>').join(""):'<div class="empty">Nessuna comunicazione.</div>';
+}
+$("#communicationRefresh").addEventListener("click",loadCommunicationsAdmin);
+$("#communicationForm").addEventListener("submit",async e=>{
+ e.preventDefault();const f=e.currentTarget,btn=f.querySelector("button");btn.disabled=true;btn.textContent="Salvataggio…";
+ const {error}=await supabase.rpc("rpc_save_communication",{p_id:null,p_title:formVal(f,"title"),p_body:formVal(f,"body"),p_visibility:formVal(f,"visibility"),p_status:formVal(f,"status"),p_person_ids:null});
+ btn.disabled=false;btn.textContent="Salva comunicazione";
+ if(error){toast(error.message||"Salvataggio non riuscito");return}
+ f.reset();toast("Comunicazione salvata.");await loadCommunicationsAdmin();
 });
 
 async function loadSettings(){

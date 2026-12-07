@@ -126,29 +126,7 @@ async function loadMembers(){
  cache.members=data||[];renderMembers();
  if(canManagePayments)loadInvitationJobs();else $("#invitationPanel").classList.add("hidden");
 }
-function renderMembers(){const q=($("#memberSearch").value||"").toLowerCase();const rows=cache.members.filter(x=>[x.member_number,x.people?.first_name,x.people?.last_name,x.people?.email].join(" ").toLowerCase().includes(q)).map(x=>{const card=(x.member_cards||[]).find(k=>k.status==="issued");return '<tr><td><strong>'+esc(x.member_number||"—")+'</strong></td><td>'+esc((x.people?.first_name||"")+" "+(x.people?.last_name||""))+'</td><td>'+esc(x.people?.email||"—")+'</td><td>'+esc(x.member_categories?.name||"—")+'</td><td>'+date(x.admitted_on)+'</td><td>'+statusTag(x.status)+'</td><td>'+(card?'<strong>'+esc(card.card_number)+'</strong><br><small>Valida fino al '+date(card.valid_to)+'</small>':"In attesa di pagamento")+'</td></tr>'});setRows("#membersTable",["N. socio","Nominativo","Email","Categoria","Ammissione","Stato","Tessera digitale"],rows)}
-
-
-async function loadInvitationJobs(){
- $("#invitationPanel").classList.remove("hidden");
- const {data,error}=await supabase.rpc("rpc_list_member_invitation_jobs");
- if(error){$("#invitationJobs").textContent="Coda inviti non disponibile.";return}
- if(!data?.length){$("#invitationJobs").textContent="Nessun invito in coda.";return}
- $("#invitationJobs").innerHTML='<div class="list">'+data.map(x=>'<div class="list-row"><div><strong>'+esc(x.first_name+" "+x.last_name)+'</strong><small>'+esc(x.email)+' · '+esc(x.member_number||"")+' · '+esc(x.status)+' · tentativi '+esc(x.attempts)+'</small></div>'+(["pending","failed"].includes(x.status)?'<button class="btn small" data-send-invitation="'+esc(x.job_id)+'">Invia invito</button>':statusTag(x.status))+'</div>').join("")+'</div>';
-}
-$("#invitationRefresh").addEventListener("click",loadInvitationJobs);
-$("#invitationJobs").addEventListener("click",async e=>{
- const button=e.target.closest("[data-send-invitation]");if(!button)return;
- button.disabled=true;button.textContent="Invio…";
- const {data:{session}}=await supabase.auth.getSession();
- const response=await fetch("https://aaniqhmdmhvuiwfqyiya.supabase.co/functions/v1/member-invitation-dispatch",{
-  method:"POST",headers:{apikey:"sb_publishable__tzG47bjYvtYp7b-FNFq6g_KkqJo8Qk",Authorization:"Bearer "+session.access_token,"Content-Type":"application/json"},
-  body:JSON.stringify({job_id:button.dataset.sendInvitation})
- });
- let result={};try{result=await response.json()}catch{}
- if(!response.ok){toast(result.error||"Invio invito non riuscito");button.disabled=false;button.textContent="Riprova";return}
- toast("Invito inviato al socio.");await loadInvitationJobs();
-});
+function renderMembers(){const q=($("#memberSearch").value||"").toLowerCase();const rows=cache.members.filter(x=>[x.member_number,x.people?.first_name,x.people?.last_name,x.people?.email,x.people?.fiscal_code].join(" ").toLowerCase().includes(q)).map(x=>'<tr><td><strong>'+esc(x.member_number||"—")+'</strong></td><td>'+esc((x.people?.first_name||"")+" "+(x.people?.last_name||""))+'</td><td>'+esc(x.people?.email||"—")+'</td><td>'+esc(x.people?.fiscal_code||"—")+'<br><small>'+statusTag(x.people?.fiscal_code_verified?"CF verificato":"CF da verificare")+'</small></td><td>'+esc(x.member_categories?.name||"—")+'</td><td>'+date(x.admitted_on)+'</td><td>'+statusTag(x.status)+'</td><td>'+(canManagePayments&&!x.people?.fiscal_code_verified?'<button class="btn light small" data-verify-cf="'+esc(x.people?.id)+'">Conferma CF</button>':"—")+'</td></tr>');setRows("#membersTable",["N. socio","Nominativo","Email","Codice fiscale","Categoria","Ammissione","Stato","Verifica"],rows)}
 
 async function loadApplications(){
  $("#applicationsTable").innerHTML='<div class="empty">Caricamento…</div>';
@@ -267,7 +245,16 @@ $("#logout").addEventListener("click",async()=>{await supabase.auth.signOut()});
 $("#nav").addEventListener("click",e=>{const b=e.target.closest("[data-page]");if(b)setPage(b.dataset.page)});
 $$("[data-go]").forEach(b=>b.addEventListener("click",()=>setPage(b.dataset.go)));
 $("#refreshBtn").addEventListener("click",()=>{loadOverview();loadSettings();toast("Dati aggiornati")});
-$("#memberRefresh").addEventListener("click",loadMembers);$("#applicationRefresh").addEventListener("click",loadApplications);$("#paymentRefresh").addEventListener("click",loadPayments);
+$("#memberRefresh").addEventListener("click",loadMembers);
+$("#membersTable").addEventListener("click",async e=>{
+ const b=e.target.closest("[data-verify-cf]");if(!b)return;
+ const notes=window.prompt("Conferma che il codice fiscale è stato confrontato con un documento ufficiale. Note facoltative:","")||null;
+ if(!window.confirm("Confermare il codice fiscale per questa anagrafica?"))return;
+ const {error}=await supabase.rpc("rpc_verify_fiscal_code",{p_person_id:b.dataset.verifyCf,p_verified:true,p_notes:notes});
+ if(error){toast(error.message||"Verifica non riuscita");return}
+ toast("Codice fiscale verificato.");await loadMembers();
+});
+$("#applicationRefresh").addEventListener("click",loadApplications);$("#paymentRefresh").addEventListener("click",loadPayments);
 
 
 $("#paymentsTable").addEventListener("click",async e=>{

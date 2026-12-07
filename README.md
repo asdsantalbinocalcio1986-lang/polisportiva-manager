@@ -59,3 +59,7 @@ Ogni aggiornamento su `main` avvia automaticamente la pubblicazione.
 Il modulo di iscrizione resta automaticamente disabilitato finché non sono configurati una stagione aperta, attività, tariffe, modalità di pagamento e informative ufficiali per adulti e minorenni, entrambe caricate in PDF nel bucket pubblico dedicato.
 
 **Non utilizzare ancora il portale per iscrizioni o pagamenti reali.** Prima dell'apertura occorrono test end-to-end con dati fittizi, configurazione dei ruoli autorizzati e verifica del provider email e degli URL di reindirizzamento Supabase per gli inviti.
+
+
+## Calcolo del codice fiscale
+Il portale usa un dataset pubblico dei comuni italiani per suggerire il codice catastale e calcolare il codice fiscale nel browser. Dataset `RP92/comuni-italiani`, versione fissata al commit `e0df3f548dc8ef94e0d30fba69bb5344858ab26f`; dati rilasciati con licenza CC BY 4.0 e attribuiti a ISTAT e alle fonti indicate dal progetto. Il calcolo è un ausilio: il server verifica struttura, carattere di controllo e coerenza di anno, mese, giorno e sesso; la segreteria deve comunque verificare la corrispondenza con il documento ufficiale.

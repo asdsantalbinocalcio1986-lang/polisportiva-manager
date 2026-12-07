@@ -67,7 +67,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const supabase=createClient("https://aaniqhmdmhvuiwfqyiya.supabase.co","sb_publishable__tzG47bjYvtYp7b-FNFq6g_KkqJo8Qk");
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const login=$("#login"),app=$("#app"),msg=$("#loginMsg");
-let currentSession=null,access=null,cache={members:[],applications:[],payments:[]},activePage="home";
+let currentSession=null,access=null,canRecordDecisions=false,cache={members:[],applications:[],payments:[]},activePage="home";
 const titles={home:["Panoramica","Gestione associativa e tesseramenti"],members:["Soci","Anagrafica e registro associativo"],applications:["Iscrizioni","Domande di ammissione e rinnovi"],payments:["Quote e pagamenti","Movimenti e verifiche"],documents:["Documenti","Archivio e documentazione associativa"],settings:["Impostazioni","Parametri e configurazione gestionale"]};
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function money(v){return new Intl.NumberFormat("it-IT",{style:"currency",currency:"EUR"}).format(Number(v||0))}
@@ -82,7 +82,7 @@ async function boot(){
  if(ae){$("#accessWarning").textContent="Impossibile verificare i permessi dell'account. Contatta l'amministratore.";$("#accessWarning").classList.remove("hidden");return}
  access=acc||{};const roles=(access.roles||[]).map(x=>x.role_code);
  const admin=roles.some(x=>["super_admin","administrator","secretariat"].includes(x));
- const board=roles.includes("board_decision_recorder"),activity=roles.includes("activity_manager");
+ const board=roles.includes("board_decision_recorder"),activity=roles.includes("activity_manager");canRecordDecisions=board;
  if(!admin&&!board&&!activity){$("#accessWarning").innerHTML="<strong>Account autenticato, accesso gestionale non ancora abilitato.</strong><br>Il profilo non ha ancora un ruolo operativo assegnato. Per sicurezza non vengono caricati dati associativi.";$("#accessWarning").classList.remove("hidden");["countMembers","countApplications","countPayments"].forEach(x=>$("#"+x).textContent="—");$("#recentActivity").textContent="In attesa dell'abilitazione del ruolo.";return}
  $("#accessWarning").classList.toggle("hidden",admin);
  if(!admin)$("#accessWarning").textContent=board?"Profilo con ruolo di verbalizzazione delle decisioni del Consiglio Direttivo. Le funzioni disponibili sono limitate.":"Profilo responsabile di attività sportiva: la visibilità è limitata all'ambito autorizzato.";
@@ -115,7 +115,7 @@ async function loadApplications(){
  if(error){$("#applicationsTable").innerHTML='<div class="empty">Le domande non sono accessibili con il ruolo corrente.</div>';return}
  cache.applications=data||[];renderApplications();
 }
-function renderApplications(){const q=($("#applicationSearch").value||"").toLowerCase();const rows=cache.applications.filter(x=>[x.application_number,x.application_type,x.people?.first_name,x.people?.last_name].join(" ").toLowerCase().includes(q)).map(x=>'<tr><td>#'+esc(x.application_number)+'</td><td>'+esc((x.people?.first_name||"")+" "+(x.people?.last_name||""))+'</td><td>'+esc(x.application_type)+'</td><td>'+esc(x.seasons?.name||"—")+'</td><td>'+date(x.submitted_at?.slice(0,10))+'</td><td>'+esc((x.application_activity_requests||[]).map(a=>a.activities?.name).filter(Boolean).join(", ")||"—")+'</td><td>'+statusTag(x.status)+'</td></tr>');setRows("#applicationsTable",["Domanda","Richiedente","Tipo","Stagione","Presentata il","Attività richieste","Stato"],rows)}
+function renderApplications(){const q=($("#applicationSearch").value||"").toLowerCase();const rows=cache.applications.filter(x=>[x.application_number,x.application_type,x.people?.first_name,x.people?.last_name].join(" ").toLowerCase().includes(q)).map(x=>{const canDecide=canRecordDecisions&&x.application_type==="new_admission"&&["submitted","under_review"].includes(x.status);const actions=canDecide?'<button class="btn small" data-approve="'+esc(x.id)+'">Approva</button> <button class="btn light small" data-reject="'+esc(x.id)+'">Respinge</button>':"—";return '<tr><td>#'+esc(x.application_number)+'</td><td>'+esc((x.people?.first_name||"")+" "+(x.people?.last_name||""))+'</td><td>'+esc(x.application_type)+'</td><td>'+esc(x.seasons?.name||"—")+'</td><td>'+date(x.submitted_at?.slice(0,10))+'</td><td>'+esc((x.application_activity_requests||[]).map(a=>a.activities?.name).filter(Boolean).join(", ")||"—")+'</td><td>'+statusTag(x.status)+'</td><td>'+actions+'</td></tr>'});setRows("#applicationsTable",["Domanda","Richiedente","Tipo","Stagione","Presentata il","Attività richieste","Stato","Decisione"],rows)}
 
 async function loadPayments(){
  $("#paymentsTable").innerHTML='<div class="empty">Caricamento…</div>';
@@ -143,6 +143,31 @@ $("#nav").addEventListener("click",e=>{const b=e.target.closest("[data-page]");i
 $$("[data-go]").forEach(b=>b.addEventListener("click",()=>setPage(b.dataset.go)));
 $("#refreshBtn").addEventListener("click",()=>{loadOverview();loadSettings();toast("Dati aggiornati")});
 $("#memberRefresh").addEventListener("click",loadMembers);$("#applicationRefresh").addEventListener("click",loadApplications);$("#paymentRefresh").addEventListener("click",loadPayments);
+
+$("#applicationsTable").addEventListener("click",async e=>{
+ const approve=e.target.closest("[data-approve]"),reject=e.target.closest("[data-reject]");
+ if(!approve&&!reject)return;
+ const applicationId=(approve||reject).dataset.approve||(approve||reject).dataset.reject;
+ const decisionBody=window.prompt("Organo che ha deliberato (es. Consiglio Direttivo):","Consiglio Direttivo");
+ if(!decisionBody)return;
+ const decisionReference=window.prompt("Riferimento del verbale/delibera (es. Verbale n. 4/2026):","");
+ if(!decisionReference)return;
+ const decisionDate=window.prompt("Data della delibera (AAAA-MM-GG):",new Date().toISOString().slice(0,10));
+ if(!decisionDate)return;
+ let rpc,args;
+ if(approve){rpc="rpc_approve_new_membership_application";args={p_actor_user_id:currentSession.user.id,p_application_id:applicationId,p_decision_body:decisionBody,p_decision_reference:decisionReference,p_decision_date:decisionDate}}
+ else{
+  const reason=window.prompt("Motivazione della decisione di rigetto:");
+  if(!reason)return;
+  rpc="rpc_reject_new_membership_application";args={p_actor_user_id:currentSession.user.id,p_application_id:applicationId,p_decision_body:decisionBody,p_decision_reference:decisionReference,p_rejection_reason:reason,p_decision_date:decisionDate};
+ }
+ const buttons=[...$("#applicationsTable").querySelectorAll("button")];buttons.forEach(b=>b.disabled=true);
+ const {data,error}=await supabase.rpc(rpc,args);
+ if(error){toast(error.message||"Operazione non riuscita");buttons.forEach(b=>b.disabled=false);return}
+ toast(approve?"Ammissione registrata e socio inserito nel registro.":"Rigetto registrato.");
+ await Promise.all([loadApplications(),loadMembers(),loadOverview()]);
+});
+
 $("#memberSearch").addEventListener("input",renderMembers);$("#applicationSearch").addEventListener("input",renderApplications);$("#paymentSearch").addEventListener("input",renderPayments);
 supabase.auth.onAuthStateChange((_event,session)=>showSession(session));
 const {data:{session}}=await supabase.auth.getSession();showSession(session);

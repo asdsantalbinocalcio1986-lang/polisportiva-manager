@@ -77,3 +77,6 @@ Per tutela dei minori, l'invito automatico dell'area personale è attualmente li
 
 ## Ruoli del personale
 Gli amministratori possono invitare operatori e assegnare ruoli distinti: segreteria, verbalizzante del Consiglio Direttivo, responsabile di una specifica attività, amministratore e amministratore principale. Le revoche sono tracciate e non è possibile revocare l'ultimo amministratore principale o l'ultimo account con accesso completo. L'invio degli inviti richiede che Supabase Auth abbia SMTP e URL di reindirizzamento configurati.
+
+
+Per il primo accesso amministrativo, creare l'utente in Supabase Auth e seguire la procedura una tantum in [docs/bootstrap-first-admin.md](docs/bootstrap-first-admin.md). Dopo il bootstrap, gli inviti e le assegnazioni dei ruoli si gestiscono dall'interfaccia.

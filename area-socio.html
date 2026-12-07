@@ -13,7 +13,7 @@
 <div class="grid">
  <article class="card"><h2>Tessera digitale</h2><div id="cardContent" class="muted">Caricamento…</div></article>
  <article class="card"><h2>I tuoi dati</h2><div id="personalData" class="rows muted">Caricamento…</div></article>
- <article class="card"><h2>Quote e pagamenti</h2><div id="payments" class="rows muted">Caricamento…</div></article>
+ <article class="card"><h2>Quote e pagamenti</h2><div id="payments" class="rows muted">Caricamento…</div></article><article class="card"><h2>Rinnovo iscrizione</h2><div id="renewalStatus" class="muted">Verifica disponibilità…</div><form id="renewalForm" class="hidden" style="margin-top:12px"><label>Stagione associativa</label><select id="renewalSeason" class="field" required></select><label>Attività sportive</label><div id="renewalActivities" class="rows"></div><label>Quota associativa</label><select id="renewalFee" class="field" required></select><label>Modalità di pagamento</label><select id="renewalPayment" class="field" required></select><div id="renewalPaymentInfo" class="muted" style="margin-top:6px"></div><label class="choice" style="margin-top:12px"><input type="checkbox" id="renewalPrivacy"><span>Confermo di aver preso visione dell’informativa privacy per questa stagione.</span></label><p id="renewalPrivacyLink" class="muted"></p><button id="renewalSubmit" class="btn" style="margin-top:12px">Invia richiesta di rinnovo</button><p id="renewalMessage" class="muted"></p></form></article>
  <article class="card"><h2>Ricevute</h2><div id="receipts" class="rows muted">Caricamento…</div></article>
  <article class="card"><h2>Documenti personali</h2><div id="documents" class="rows muted">Caricamento…</div><form id="documentUploadForm" style="margin-top:14px"><label for="documentType">Tipo documento</label><select id="documentType" class="field" required></select><label for="documentFile">Carica documento (PDF, JPG o PNG)</label><input id="documentFile" class="field" type="file" accept="application/pdf,image/jpeg,image/png" required><button id="documentUploadButton" class="btn" style="margin-top:12px">Carica documento</button><p id="documentUploadMessage" class="muted"></p></form></article>
  <article class="card"><h2>Attività associative</h2><div id="activities" class="rows muted">Caricamento…</div></article>
@@ -37,13 +37,20 @@ async function loadArea(){
  }
  if(!acc?.person_id){$("#alert").textContent="Questo account non risulta ancora collegato a un socio attivo. Contatta la segreteria.";$("#alert").classList.remove("hidden");return}
  const personId=acc.person_id;
- const [person,members,payments,docs,activities,types]=await Promise.all([
+ const [person,members,payments,docs,memberActivities,types,openSeasons,catalogActivities,feeTypes,paymentSettings,privacyDocs,applications,enrolments]=await Promise.all([
   db.from("people").select("first_name,last_name,email,phone,fiscal_code,birth_date,municipality").eq("id",personId).single(),
   db.from("members").select("id,member_number,status,admitted_on,member_categories(name),member_cards(card_number,status,valid_from,valid_to,seasons(name))").eq("person_id",personId).order("admitted_on",{ascending:false}),
   db.from("payments").select("id,fee_name_snapshot,amount_due,amount_received,status,method_code,paid_on,receipts(receipt_number,issued_on,amount,status)").eq("person_id",personId).order("created_at",{ascending:false}),
   db.from("person_documents").select("original_filename,storage_path,verification_status,created_at,document_types(name)").eq("person_id",personId).order("created_at",{ascending:false}),
   db.from("member_activities").select("status,started_on,ended_on,activities(name),seasons(name),members!inner(person_id)").eq("members.person_id",personId).order("started_on",{ascending:false}),
-  db.from("document_types").select("id,name,description").eq("is_active",true).in("applies_to",["person","member"]).order("name")
+  db.from("document_types").select("id,name,description").eq("is_active",true).in("applies_to",["person","member"]).order("name"),
+  db.from("seasons").select("id,name").eq("status","open").order("starts_on",{ascending:false}),
+  db.from("activities").select("id,name").eq("is_active",true).order("sort_order"),
+  db.from("fee_types").select("id,name,fee_prices(amount,season_id,valid_from,valid_to)").eq("is_active",true).eq("selectable_publicly",true).eq("fee_kind","membership_dues").order("sort_order"),
+  db.from("payment_settings").select("id,label,method_code,public_instructions,account_holder,iban,bank_name,bic_swift,payment_reference_template").eq("is_enabled",true).order("sort_order"),
+  db.from("privacy_documents").select("id,title,version,document_kind,content_storage_path").eq("is_active",true).eq("document_kind","privacy_notice").lte("effective_from",new Date().toISOString().slice(0,10)),
+  db.from("membership_applications").select("id,season_id,status,application_type").eq("person_id",personId).eq("application_type","renewal"),
+  db.from("enrolments").select("id,season_id,status").eq("person_id",personId)
  ]);
  if(person.error){$("#alert").textContent="Dati socio non disponibili.";$("#alert").classList.remove("hidden");return}
  currentPersonId=personId;const p=person.data,member=members.data?.[0],cards=(members.data||[]).flatMap(m=>m.member_cards||[]).filter(x=>x.status==="issued");
@@ -57,9 +64,49 @@ async function loadArea(){
  const documentRows=await Promise.all((docs.data||[]).map(async x=>{let link="";if(x.storage_path){const {data:signed}=await db.storage.from("member-private-documents").createSignedUrl(x.storage_path,300);if(signed?.signedUrl)link='<a class="link" target="_blank" rel="noopener" href="'+esc(signed.signedUrl)+'">Apri documento</a>'}return '<div class="item"><strong>'+esc(x.original_filename||x.document_types?.name||"Documento")+'</strong><small>'+esc(x.verification_status)+' · '+date(x.created_at)+'</small>'+link+'</div>'}));
  $("#documents").innerHTML=documentRows.length?documentRows.join(""):'<div class="muted">Nessun documento caricato.</div>';
  $("#documentType").innerHTML=(types.data||[]).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("")||'<option value="">Nessuna tipologia configurata</option>';$("#documentUploadButton").disabled=!(types.data||[]).length;
- $("#activities").innerHTML=activities.data?.length?activities.data.map(x=>row(x.activities?.name,x.seasons?.name+" · "+x.status)).join(""):'<div class="muted">Nessuna attività associata.</div>';
+ $("#activities").innerHTML=memberActivities.data?.length?memberActivities.data.map(x=>row(x.activities?.name,x.seasons?.name+" · "+x.status)).join(""):'<div class="muted">Nessuna attività associata.</div>';
+ 
+ const today=new Date().toISOString().slice(0,10),season=openSeasons.data?.[0],isMinor=p.birth_date&&new Date(p.birth_date+"T00:00:00")>new Date(new Date().setFullYear(new Date().getFullYear()-18));
+ const priorApp=(applications.data||[]).find(x=>x.season_id===season?.id&&["submitted","under_review","approved"].includes(x.status));
+ const priorEnrol=(enrolments.data||[]).find(x=>x.season_id===season?.id);
+ if(isMinor){$("#renewalStatus").textContent="Per il rinnovo di un socio minorenne la richiesta deve essere gestita dal genitore/tutore tramite la segreteria."}
+ else if(!season){$("#renewalStatus").textContent="Non è attualmente aperta una stagione per i rinnovi."}
+ else if(priorEnrol){$("#renewalStatus").textContent="La tua posizione per "+season.name+" è già presente ("+priorEnrol.status+")."}
+ else if(priorApp){$("#renewalStatus").textContent="Hai già una richiesta di rinnovo per "+season.name+" ("+priorApp.status+")."}
+ else{
+  const validFees=(feeTypes.data||[]).map(x=>{const prices=(x.fee_prices||[]).filter(z=>(!z.season_id||z.season_id===season.id)&&z.valid_from<=today&&(!z.valid_to||z.valid_to>=today)).sort((a,b)=>Number(b.season_id===season.id)-Number(a.season_id===season.id)||b.valid_from.localeCompare(a.valid_from));return {...x,price:prices[0]?.amount??null}}).filter(x=>x.price!==null&&Number(x.price)>0);
+  const privacy=(privacyDocs.data||[]).find(x=>x.content_storage_path);
+  if(!validFees.length||!paymentSettings.data?.length||!privacy||!catalogActivities.data?.length){$("#renewalStatus").textContent="Rinnovo non disponibile: la segreteria deve completare tariffe, modalità di pagamento, attività e informativa privacy."}
+  else{
+   $("#renewalForm").classList.remove("hidden");$("#renewalStatus").textContent="Puoi richiedere il rinnovo per "+season.name+".";
+   $("#renewalSeason").innerHTML='<option value="'+esc(season.id)+'">'+esc(season.name)+'</option>';
+   $("#renewalActivities").innerHTML=catalogActivities.data.map(x=>'<label class="item"><input type="checkbox" name="renewalActivity" value="'+esc(x.id)+'"> '+esc(x.name)+'</label>').join("");
+   $("#renewalFee").innerHTML=validFees.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+' · '+money(x.price)+'</option>').join("");
+   $("#renewalPayment").innerHTML=paymentSettings.data.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.label)+'</option>').join("");
+   const setRenewalPayment=()=>{const x=paymentSettings.data.find(z=>z.id===$("#renewalPayment").value);$("#renewalPaymentInfo").textContent=x?[x.public_instructions,x.account_holder,x.iban,x.bank_name,x.bic_swift,x.payment_reference_template].filter(Boolean).join(" · "):""};
+   $("#renewalPayment").addEventListener("change",setRenewalPayment);setRenewalPayment();
+   const url=db.storage.from("association-public-documents").getPublicUrl(privacy.content_storage_path).data.publicUrl;
+   $("#renewalPrivacyLink").innerHTML='<a class="link" href="'+esc(url)+'" target="_blank" rel="noopener">Leggi informativa privacy · '+esc(privacy.version)+'</a>';
+  }
+ }
+
  $("#alert").classList.add("hidden");
 }
+
+
+$("#renewalForm").addEventListener("submit",async e=>{
+ e.preventDefault();const activities=[...document.querySelectorAll('input[name="renewalActivity"]:checked')].map(x=>x.value);
+ if(!activities.length){$("#renewalMessage").textContent="Seleziona almeno un'attività.";return}
+ if(!$("#renewalPrivacy").checked){$("#renewalMessage").textContent="Conferma la presa visione dell'informativa.";return}
+ const btn=$("#renewalSubmit");btn.disabled=true;btn.textContent="Invio…";
+ const privacyId=(await db.from("privacy_documents").select("id").eq("is_active",true).eq("document_kind","privacy_notice").lte("effective_from",new Date().toISOString().slice(0,10)).order("effective_from",{ascending:false}).limit(1).single()).data?.id;
+ if(!privacyId){$("#renewalMessage").textContent="Informativa privacy non disponibile.";btn.disabled=false;btn.textContent="Invia richiesta di rinnovo";return}
+ const {data,error}=await db.rpc("rpc_submit_membership_renewal",{p_season_id:$("#renewalSeason").value,p_activity_ids:activities,p_fee_type_id:$("#renewalFee").value,p_payment_setting_id:$("#renewalPayment").value,p_privacy_document_id:privacyId,p_privacy_accepted:true,p_submission_key:crypto.randomUUID(),p_notes:null});
+ btn.disabled=false;btn.textContent="Invia richiesta di rinnovo";
+ if(error){$("#renewalMessage").textContent=error.message||"Invio non riuscito.";return}
+ $("#renewalMessage").textContent="Richiesta di rinnovo ricevuta. Numero domanda: "+data.reference+". La segreteria completerà la verifica.";
+ $("#renewalForm").classList.add("hidden");await loadArea();
+});
 
 $("#documentUploadForm").addEventListener("submit",async e=>{
  e.preventDefault();const file=$("#documentFile").files?.[0],typeId=$("#documentType").value,msg=$("#documentUploadMessage"),btn=$("#documentUploadButton");

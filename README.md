@@ -17,7 +17,7 @@ Applicazione web indipendente per la gestione associativa e dei tesseramenti del
 - Consultazione delle configurazioni pubbliche: stagioni aperte, attività, tipologie di quota e modalità di pagamento.
 - Verifica del ruolo dell'account autenticato tramite RPC dedicata.
 - Nessuna anagrafica reale o dato personale inserito.
-- Le funzioni di modifica, ammissione, incasso e invito socio non sono ancora abilitate nell'interfaccia; l'unica procedura di ammissione già predisposta richiede il ruolo specifico di verbalizzazione della decisione del Consiglio Direttivo.
+- I flussi di ammissione, rigetto, rinnovo, incasso, ricevuta, tessera, caricamento e verifica documenti e inviti sono predisposti con autorizzazioni distinte.
 
 **Non utilizzare ancora il portale per iscrizioni o pagamenti reali.** Prima dell'apertura occorrono i flussi pubblici di domanda, le procedure amministrative complete, i documenti privacy aggiornati, i test end-to-end con dati fittizi e la configurazione dei ruoli autorizzati.
 
@@ -29,7 +29,7 @@ Applicazione web indipendente per la gestione associativa e dei tesseramenti del
 - Il modulo pubblico non può inserire direttamente record: invia la domanda tramite RPC dedicata, con controllo honeypot, chiave idempotente, limite di invii per email e validazione del codice fiscale (struttura e carattere di controllo).
 - Le ammissioni e i rigetti sono registrati soltanto dal ruolo `board_decision_recorder`; la segreteria può gestire la pratica ma non sostituire la delibera del Consiglio Direttivo.
 - Lo schema `private` non è esposto ai client.
-- Le funzioni RPC sensibili sono `SECURITY DEFINER` intenzionali: derivano l'identità da `auth.uid()`, verificano i ruoli richiesti e non si fidano dell'identificativo attore inviato dal client.
+- Gli endpoint RPC esposti nello schema `public` sono `SECURITY INVOKER`; le implementazioni privilegiate sono collocate nello schema `private`, non esposto da PostgREST, con `search_path` vuoto e controlli su `auth.uid()` e ruoli.
 - `account_invitation_jobs` resta senza policy RLS e accessibile solo al backend tramite `service_role`.
 - Le chiavi publishable possono essere incluse nel frontend; non inserire mai service-role key, password, token privati o dati personali nel repository.
 

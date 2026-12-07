@@ -42,3 +42,20 @@ URL:
 https://asdsantalbinocalcio1986-lang.github.io/polisportiva-manager/
 
 Ogni aggiornamento su `main` avvia automaticamente la pubblicazione.
+
+
+## Moduli realizzati
+- Portale pubblico per domande di ammissione, collegato a RPC server-side con validazione, chiave idempotente e limite di invii.
+- Richiesta di attività sportive, quota associativa e modalità di pagamento; prezzo e descrizione vengono fotografati sulla domanda.
+- Decisione di ammissione/rigetto riservata al ruolo `board_decision_recorder`, con riferimento al verbale del Consiglio Direttivo.
+- In caso di ammissione: numero socio, registro, iscrizione stagionale, attività richieste e posizione di pagamento.
+- Registrazione degli incassi, ricevute numerate e tessera digitale attivata solo a saldo verificato.
+- Area personale socio con dati, tessera, pagamenti, ricevute, documenti e attività.
+- Coda inviti e Edge Function protetta da JWT per inviare gli inviti ai soci ammessi.
+- Pannello segreteria per configurare stagioni, attività, categorie, aree, quote/prezzi, modalità di pagamento e informative privacy.
+- Storage separato per documenti pubblici, documenti privati e ricevute, con policy distinte.
+
+## Apertura del portale pubblico
+Il modulo di iscrizione resta automaticamente disabilitato finché non sono configurati una stagione aperta, attività, tariffe, modalità di pagamento e informative ufficiali per adulti e minorenni, entrambe caricate in PDF nel bucket pubblico dedicato.
+
+**Non utilizzare ancora il portale per iscrizioni o pagamenti reali.** Prima dell'apertura occorrono test end-to-end con dati fittizi, configurazione dei ruoli autorizzati e verifica del provider email e degli URL di reindirizzamento Supabase per gli inviti.

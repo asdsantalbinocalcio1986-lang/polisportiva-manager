@@ -19,7 +19,7 @@ Applicazione web indipendente per la gestione associativa e dei tesseramenti del
 - Nessuna anagrafica reale o dato personale inserito.
 - I flussi di ammissione, rigetto, rinnovo, incasso, ricevuta, tessera, caricamento e verifica documenti e inviti sono predisposti con autorizzazioni distinte.
 
-**Non utilizzare ancora il portale per iscrizioni o pagamenti reali.** Prima dell'apertura occorrono i flussi pubblici di domanda, le procedure amministrative complete, i documenti privacy aggiornati, i test end-to-end con dati fittizi e la configurazione dei ruoli autorizzati.
+**Non utilizzare ancora il portale per iscrizioni o pagamenti reali.** I moduli sono stati implementati ma non ancora collaudati end-to-end con dati fittizi; il portale pubblico resta chiuso finché non vengono configurati i dati associativi e le informative ufficiali.
 
 ## Sicurezza
 - RLS attiva su tutte le 35 tabelle applicative.
@@ -33,7 +33,7 @@ Applicazione web indipendente per la gestione associativa e dei tesseramenti del
 - `account_invitation_jobs` resta senza policy RLS e accessibile solo al backend tramite `service_role`.
 - Le chiavi publishable possono essere incluse nel frontend; non inserire mai service-role key, password, token privati o dati personali nel repository.
 
-Il controllo automatico segnala alcune RPC amministrative `SECURITY DEFINER`: sono intenzionali, hanno `search_path` vuoto e verificano l’identità derivata da `auth.uid()` e il ruolo richiesto prima di modificare dati. La tabella `account_invitation_jobs` resta senza policy RLS per essere accessibile esclusivamente dal backend. Questi avvisi richiedono comunque revisione periodica e test applicativi.
+Il Security Advisor non rileva avvisi di sicurezza bloccanti. L'unico rilievo residuo è informativo: `account_invitation_jobs` ha RLS attiva senza policy, intenzionalmente, perché deve essere accessibile solo dal backend.
 
 ## Pubblicazione GitHub Pages
 Configurazione: **Settings → Pages → Build and deployment → Deploy from a branch**, branch `main`, cartella `/ (root)`.

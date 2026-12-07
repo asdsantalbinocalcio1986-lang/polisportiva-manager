@@ -63,3 +63,10 @@ Il modulo di iscrizione resta automaticamente disabilitato finché non sono conf
 
 ## Calcolo del codice fiscale
 Il portale usa un dataset pubblico dei comuni italiani per suggerire il codice catastale e calcolare il codice fiscale nel browser. Dataset `RP92/comuni-italiani`, versione fissata al commit `e0df3f548dc8ef94e0d30fba69bb5344858ab26f`; dati rilasciati con licenza CC BY 4.0 e attribuiti a ISTAT e alle fonti indicate dal progetto. Il calcolo è un ausilio: il server verifica struttura, carattere di controllo e coerenza di anno, mese, giorno e sesso; la segreteria deve comunque verificare la corrispondenza con il documento ufficiale.
+
+
+## Rinnovi e documenti
+- Il socio adulto autenticato può presentare una richiesta di rinnovo con dati anagrafici già associati al proprio profilo, attività, quota, modalità di pagamento e nuova presa visione dell'informativa.
+- La segreteria approva i rinnovi; le nuove ammissioni restano invece riservate alla deliberazione del Consiglio Direttivo.
+- I soci possono caricare documenti personali in uno spazio privato; la segreteria li verifica e registra l'esito.
+- I rinnovi dei minorenni richiedono il flusso del genitore/tutore, da completare con la gestione dei profili familiari.

@@ -86,3 +86,6 @@ La checklist delle impostazioni Auth, dei dati associativi e dei collaudi è in 
 
 
 Le tessere digitali e le ricevute emesse sono consultabili dall'area personale e dispongono di pagine di stampa, utilizzabili anche per salvare una copia PDF dal browser.
+
+
+Il codice fiscale viene calcolato/controllato nel modulo di iscrizione e resta non verificato fino al confronto con un documento ufficiale da parte della segreteria. Ogni modifica successiva ai dati identificativi invalida automaticamente la verifica.

@@ -22,7 +22,7 @@ Applicazione web indipendente per la gestione associativa e dei tesseramenti del
 **Non utilizzare ancora il portale per iscrizioni o pagamenti reali.** Prima dell'apertura occorrono i flussi pubblici di domanda, le procedure amministrative complete, i documenti privacy aggiornati, i test end-to-end con dati fittizi e la configurazione dei ruoli autorizzati.
 
 ## Sicurezza
-- RLS attiva su tutte le 33 tabelle applicative.
+- RLS attiva su tutte le 35 tabelle applicative.
 - Ruoli `anon` e `authenticated` senza privilegi diretti di inserimento, modifica, eliminazione o TRUNCATE sulle tabelle applicative.
 - `anon` può leggere soltanto le 10 tabelle con contenuti pubblici; `authenticated` può leggere le tabelle applicative, sempre filtrate da RLS.
 - Le scritture passano da RPC server-side con controlli espliciti del ruolo e audit.

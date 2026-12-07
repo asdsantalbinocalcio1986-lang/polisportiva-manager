@@ -1,17 +1,148 @@
 <!doctype html>
-<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#14251d"><title>Polisportiva Manager</title>
+<html lang="it">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14251d"><title>Polisportiva Manager</title>
 <style>
-:root{color-scheme:light;--ink:#17231d;--muted:#68756d;--green:#1d5b3c;--lime:#c8df83;--paper:#f4f6f1;--line:#e1e7df}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}.login{max-width:440px;margin:8vh auto;background:white;border:1px solid var(--line);border-radius:22px;padding:32px;box-shadow:0 16px 50px #14251d12}.brand{display:flex;align-items:center;gap:12px;font-weight:800}.mark{width:44px;height:44px;border-radius:13px;background:var(--lime);display:grid;place-items:center;font-size:23px;color:#14251d}.eyebrow{margin-top:32px;color:var(--green);font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}h1{font-size:29px;letter-spacing:-.04em;margin:4px 0}.muted{color:var(--muted)}label{display:block;font-weight:650;margin:15px 0 5px}input{width:100%;padding:13px;border:1px solid var(--line);border-radius:10px;font:inherit}.btn{width:100%;margin-top:18px;border:0;border-radius:10px;background:var(--green);color:white;padding:13px;font:700 15px system-ui;cursor:pointer}.notice{font-size:12px;color:var(--muted);margin-top:18px}.error{color:#a52c2c}.hidden{display:none!important}.shell{min-height:100vh;display:grid;grid-template-columns:250px 1fr}.side{background:#14251d;color:white;padding:28px 20px}.side .brand{margin-bottom:35px}.nav{display:grid;gap:8px}.nav a{color:#d5dfd8;text-decoration:none;padding:11px;border-radius:9px}.nav a:hover,.nav a.active{background:#294234}.main{padding:36px;max-width:1300px;width:100%;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:16px}.pill{background:#e5edd8;color:#31572c;border-radius:99px;padding:7px 12px;font-size:12px;font-weight:700}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:26px}.card{background:white;border:1px solid var(--line);border-radius:16px;padding:22px}.wide{grid-column:1/-1}.stat{font-size:28px;font-weight:800}.logout{width:auto;margin:0;padding:9px 14px}@media(max-width:760px){.login{margin:5vh 15px;padding:25px}.shell{grid-template-columns:1fr}.side{padding:16px}.nav{display:flex;overflow:auto}.nav a{white-space:nowrap}.main{padding:22px 16px}.grid{grid-template-columns:1fr}.wide{grid-column:auto}.top{align-items:flex-start;flex-direction:column}}
-</style></head><body>
-<div id="login" class="login"><div class="brand"><div class="mark">P</div><div>POLISPORTIVA<br><span class="muted" style="font-size:12px">MANAGER</span></div></div><div class="eyebrow">Area riservata</div><h1>Bentornato</h1><p class="muted">Accedi all'area gestionale della Polisportiva Sant'Albino Terme.</p><form id="loginForm"><label for="email">Email</label><input id="email" type="email" autocomplete="username" required><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required><button class="btn">Accedi</button></form><p id="loginMsg" class="notice">Accesso riservato agli operatori autorizzati. Gli account saranno attivati dalla segreteria.</p></div>
-<div id="app" class="shell hidden"><aside class="side"><div class="brand"><div class="mark">P</div><div>POLISPORTIVA<br><span style="font-size:11px;color:#b8c9bd">MANAGER</span></div></div><nav class="nav"><a class="active" href="#home">Panoramica</a><a href="#soci">Soci</a><a href="#iscrizioni">Iscrizioni</a><a href="#quote">Quote e pagamenti</a><a href="#documenti">Documenti</a><a href="#impostazioni">Impostazioni</a></nav></aside><main class="main"><div class="top"><div><div class="eyebrow" style="margin:0">Area amministrativa</div><h1>Panoramica</h1><div class="muted">Gestione associativa e tesseramenti</div></div><button id="logout" class="btn logout">Esci</button></div><div class="grid"><section class="card"><div class="muted">Anagrafica soci</div><div class="stat">—</div><div class="muted">In configurazione</div></section><section class="card"><div class="muted">Domande da valutare</div><div class="stat">—</div><div class="muted">Ammissione secondo Statuto</div></section><section class="card"><div class="muted">Pagamenti da verificare</div><div class="stat">—</div><div class="muted">Verifica manuale</div></section><section class="card wide"><h3>Gestionale in allestimento</h3><p class="muted">Questa è la prima interfaccia di accesso. I moduli operativi verranno abilitati dopo i test di sicurezza, privacy e flussi amministrativi. Non inserire ancora dati reali.</p></section></div></main></div>
+:root{color-scheme:light;--ink:#17231d;--muted:#6b776f;--green:#1d5b3c;--green2:#2c7650;--lime:#c8df83;--paper:#f3f6f1;--line:#e1e7df;--white:#fff;--red:#a43b35;--amber:#9a6a13}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}button,input,select{font:inherit}button{cursor:pointer}
+.hidden{display:none!important}.muted{color:var(--muted)}.brand{display:flex;align-items:center;gap:12px;font-weight:850;letter-spacing:.04em}.mark{width:42px;height:42px;border-radius:13px;background:var(--lime);display:grid;place-items:center;font-size:23px;color:#14251d;font-weight:900}.eyebrow{color:var(--green);font-size:10px;font-weight:850;letter-spacing:.16em;text-transform:uppercase}
+.login{max-width:440px;margin:7vh auto;background:white;border:1px solid var(--line);border-radius:22px;padding:32px;box-shadow:0 18px 55px #14251d12}.login h1{font-size:30px;letter-spacing:-.04em;margin:5px 0}.login label{display:block;font-weight:700;margin:16px 0 6px}.field{width:100%;padding:12px 13px;border:1px solid #d6ded6;border-radius:10px;background:#fff;color:var(--ink)}.field:focus{outline:2px solid #b5d17a;border-color:var(--green)}.btn{border:0;border-radius:10px;background:var(--green);color:white;padding:11px 16px;font-weight:750}.btn:hover{background:var(--green2)}.btn:disabled{opacity:.55;cursor:wait}.btn.full{width:100%;margin-top:19px}.btn.light{background:#edf3e7;color:var(--green)}.btn.small{padding:8px 11px;font-size:12px}.notice{font-size:12px;color:var(--muted);margin-top:18px}.error{color:var(--red)}.success{color:var(--green)}
+.shell{min-height:100vh;display:grid;grid-template-columns:248px minmax(0,1fr)}.side{background:#14251d;color:white;padding:24px 17px;display:flex;flex-direction:column;gap:30px}.side .brand{padding:0 7px}.side .brand small{display:block;color:#b8c9bd;font-size:10px;letter-spacing:.15em}.nav{display:grid;gap:5px}.nav button{display:flex;align-items:center;gap:12px;text-align:left;border:0;background:transparent;color:#d5dfd8;padding:11px 12px;border-radius:10px;font-weight:650}.nav button:hover,.nav button.active{background:#294234;color:white}.nav .ico{width:19px;text-align:center;font-size:16px}.side-foot{margin-top:auto;color:#9eb0a4;font-size:11px;padding:8px}
+.main{padding:30px 34px;max-width:1500px;width:100%;margin:0 auto}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:26px}.top h1{font-size:27px;letter-spacing:-.04em;margin:3px 0}.top-actions{display:flex;gap:10px;align-items:center}.user-chip{border:1px solid var(--line);background:white;border-radius:99px;padding:8px 12px;font-size:12px;color:var(--muted);max-width:230px;overflow:hidden;text-overflow:ellipsis}
+.page{display:none}.page.active{display:block}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}.card{background:white;border:1px solid var(--line);border-radius:15px;padding:19px;min-width:0}.stat-label{color:var(--muted);font-size:12px;font-weight:650}.stat{font-size:30px;font-weight:850;letter-spacing:-.04em;margin:5px 0}.stat-note{font-size:11px;color:var(--muted)}.card-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:15px}.card h2,.card h3{margin:0;font-size:16px;letter-spacing:-.02em}.wide{grid-column:1/-1}.split{display:grid;grid-template-columns:1.2fr .8fr;gap:15px;margin-top:15px}.quick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.quick button{border:1px solid var(--line);background:#fafcf9;border-radius:11px;padding:13px;text-align:left;color:var(--ink);font-weight:700}.quick button span{display:block;color:var(--muted);font-size:11px;font-weight:500;margin-top:3px}
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:15px 0}.toolbar .field{max-width:340px}.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:12px;background:white}table{width:100%;border-collapse:collapse;min-width:620px}th,td{text-align:left;padding:12px 14px;border-bottom:1px solid #edf0ec;font-size:12px}th{background:#f8faf6;color:#69756d;font-size:10px;text-transform:uppercase;letter-spacing:.08em}tr:last-child td{border-bottom:0}.status{display:inline-block;border-radius:99px;padding:4px 8px;background:#edf3e7;color:#315d3b;font-size:10px;font-weight:800}.status.pending,.status.submitted,.status.under_review{background:#fff4dd;color:#8b6116}.status.rejected,.status.suspended,.status.cancelled{background:#fbeceb;color:#a43b35}.empty{padding:28px;text-align:center;color:var(--muted);font-size:12px}.callout{border:1px solid #dfe8d7;background:#f8fbf4;border-radius:13px;padding:15px;color:#53634f;font-size:12px}.section-title{margin:0 0 5px;font-size:20px;letter-spacing:-.03em}.section-sub{margin:0;color:var(--muted);font-size:12px}.list{display:grid;gap:10px}.list-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid #edf0ec}.list-row:last-child{border:0}.list-row strong{font-size:12px}.list-row small{display:block;color:var(--muted);font-size:11px}
+.toast{position:fixed;right:20px;bottom:20px;background:#14251d;color:white;padding:12px 16px;border-radius:11px;box-shadow:0 8px 30px #0002;z-index:5;font-size:12px}
+@media(max-width:900px){.shell{grid-template-columns:1fr}.side{padding:13px 15px;gap:12px}.side .brand{display:none}.nav{display:flex;overflow:auto}.nav button{white-space:nowrap;padding:9px 11px}.side-foot{display:none}.main{padding:22px 16px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.split{grid-template-columns:1fr}}
+@media(max-width:560px){.login{margin:5vh 14px;padding:25px}.grid{grid-template-columns:1fr}.wide{grid-column:auto}.top{align-items:flex-start;flex-direction:column}.top-actions{width:100%;justify-content:space-between}.user-chip{max-width:190px}.quick{grid-template-columns:1fr 1fr}.main{padding:19px 13px}}
+</style>
+</head>
+<body>
+<div id="login" class="login">
+ <div class="brand"><div class="mark">P</div><div>POLISPORTIVA<small style="display:block;color:#6b776f;font-size:10px;letter-spacing:.16em">MANAGER</small></div></div>
+ <div class="eyebrow" style="margin-top:32px">Area riservata</div><h1>Bentornato</h1>
+ <p class="muted">Accedi all'area gestionale della Polisportiva Sant'Albino Terme.</p>
+ <form id="loginForm"><label for="email">Email</label><input class="field" id="email" type="email" autocomplete="username" required><label for="password">Password</label><input class="field" id="password" type="password" autocomplete="current-password" required><button id="loginBtn" class="btn full">Accedi</button></form>
+ <p id="loginMsg" class="notice">Accesso riservato agli operatori autorizzati. Gli account vengono attivati dalla segreteria.</p>
+</div>
+<div id="app" class="shell hidden">
+ <aside class="side">
+  <div class="brand"><div class="mark">P</div><div>POLISPORTIVA<small>MANAGER</small></div></div>
+  <nav class="nav" id="nav">
+   <button class="active" data-page="home"><span class="ico">⌂</span>Panoramica</button>
+   <button data-page="members"><span class="ico">♙</span>Soci</button>
+   <button data-page="applications"><span class="ico">▤</span>Iscrizioni</button>
+   <button data-page="payments"><span class="ico">€</span>Quote e pagamenti</button>
+   <button data-page="documents"><span class="ico">▧</span>Documenti</button>
+   <button data-page="settings"><span class="ico">⚙</span>Impostazioni</button>
+  </nav>
+  <div class="side-foot">Polisportiva Sant'Albino Terme<br>Gestionale associativo</div>
+ </aside>
+ <main class="main">
+  <header class="top"><div><div class="eyebrow">Area amministrativa</div><h1 id="pageTitle">Panoramica</h1><div class="muted" id="pageSub">Gestione associativa e tesseramenti</div></div><div class="top-actions"><span class="user-chip" id="userEmail"></span><button id="logout" class="btn light small">Esci</button></div></header>
+  <section id="accessWarning" class="callout hidden" style="margin-bottom:18px"></section>
+  <section class="page active" id="page-home">
+   <div class="grid">
+    <article class="card"><div class="stat-label">Soci attivi</div><div class="stat" id="countMembers">—</div><div class="stat-note">Iscritti nel registro associativo</div></article>
+    <article class="card"><div class="stat-label">Domande da valutare</div><div class="stat" id="countApplications">—</div><div class="stat-note">Nuove ammissioni e rinnovi</div></article>
+    <article class="card"><div class="stat-label">Pagamenti da verificare</div><div class="stat" id="countPayments">—</div><div class="stat-note">Movimenti in attesa di controllo</div></article>
+   </div>
+   <div class="split">
+    <article class="card"><div class="card-head"><h2>Attività recenti</h2><button class="btn light small" id="refreshBtn">Aggiorna</button></div><div id="recentActivity" class="empty">Caricamento dati…</div></article>
+    <article class="card"><div class="card-head"><h2>Accesso rapido</h2></div><div class="quick"><button data-go="members">Anagrafica soci<span>Elenco e ricerca</span></button><button data-go="applications">Iscrizioni<span>Domande ricevute</span></button><button data-go="payments">Pagamenti<span>Quote e verifiche</span></button><button data-go="settings">Configurazione<span>Stagioni e quote</span></button></div></article>
+   </div>
+   <div class="callout" style="margin-top:15px">Le operazioni di ammissione restano subordinate alla deliberazione del Consiglio Direttivo e alla relativa registrazione. Le funzioni di modifica saranno abilitate dopo i test dei flussi autorizzativi.</div>
+  </section>
+  <section class="page" id="page-members"><h2 class="section-title">Anagrafica soci</h2><p class="section-sub">Elenco dei soci visibili in base al ruolo assegnato.</p><div class="toolbar"><input id="memberSearch" class="field" placeholder="Cerca per nome, cognome o numero socio"><button class="btn light small" id="memberRefresh">Aggiorna elenco</button></div><div id="membersTable" class="table-wrap"><div class="empty">Caricamento…</div></div></section>
+  <section class="page" id="page-applications"><h2 class="section-title">Domande di iscrizione</h2><p class="section-sub">Nuove ammissioni e rinnovi da gestire secondo lo Statuto.</p><div class="toolbar"><input id="applicationSearch" class="field" placeholder="Cerca domanda o nominativo"><button class="btn light small" id="applicationRefresh">Aggiorna elenco</button></div><div id="applicationsTable" class="table-wrap"><div class="empty">Caricamento…</div></div></section>
+  <section class="page" id="page-payments"><h2 class="section-title">Quote e pagamenti</h2><p class="section-sub">Situazione dei pagamenti e verifica dei movimenti ricevuti.</p><div class="toolbar"><input id="paymentSearch" class="field" placeholder="Cerca pagamento o nominativo"><button class="btn light small" id="paymentRefresh">Aggiorna elenco</button></div><div id="paymentsTable" class="table-wrap"><div class="empty">Caricamento…</div></div></section>
+  <section class="page" id="page-documents"><h2 class="section-title">Documenti</h2><p class="section-sub">Documenti associativi, privacy e documentazione dei soci.</p><div class="grid" style="margin-top:16px"><article class="card"><h3>Documenti personali</h3><p class="muted">Archivio riservato collegato all'anagrafica del socio.</p><span class="status">In configurazione</span></article><article class="card"><h3>Privacy e consensi</h3><p class="muted">Versioni informative, consensi e tracciamento delle accettazioni.</p><span class="status">Struttura predisposta</span></article><article class="card"><h3>Tessere digitali</h3><p class="muted">Emissione dopo approvazione e verifica del pagamento.</p><span class="status">In configurazione</span></article></div></section>
+  <section class="page" id="page-settings"><h2 class="section-title">Impostazioni</h2><p class="section-sub">Configurazioni pubbliche e parametri gestionali.</p><div class="grid" style="margin-top:16px"><article class="card"><h3>Stagioni associative</h3><div id="seasonList" class="list muted" style="margin-top:12px">Caricamento…</div></article><article class="card"><h3>Attività sportive</h3><div id="activityList" class="list muted" style="margin-top:12px">Caricamento…</div></article><article class="card"><h3>Tipologie di quota</h3><div id="feeList" class="list muted" style="margin-top:12px">Caricamento…</div></article><article class="card"><h3>Modalità di pagamento</h3><div id="methodList" class="list muted" style="margin-top:12px">Caricamento…</div></article></div><div class="callout" style="margin-top:15px">Le quote sono storicizzate per stagione e periodo: una modifica futura non deve alterare gli importi già associati alle iscrizioni precedenti. Le modifiche amministrative saranno abilitate con le relative procedure di audit.</div></section>
+ </main>
+</div>
+<div id="toast" class="toast hidden"></div>
 <script type="module">
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const supabase=createClient("https://aaniqhmdmhvuiwfqyiya.supabase.co","sb_publishable__tzG47bjYvtYp7b-FNFq6g_KkqJo8Qk");
-const login=document.querySelector("#login"),app=document.querySelector("#app"),msg=document.querySelector("#loginMsg");
-function showSession(session){login.classList.toggle("hidden",!!session);app.classList.toggle("hidden",!session)}
-document.querySelector("#loginForm").addEventListener("submit",async e=>{e.preventDefault();msg.textContent="Accesso in corso…";msg.classList.remove("error");const {error}=await supabase.auth.signInWithPassword({email:document.querySelector("#email").value,password:document.querySelector("#password").value});if(error){msg.textContent="Accesso non riuscito. Verifica le credenziali o chiedi l'attivazione alla segreteria.";msg.classList.add("error")}});
-document.querySelector("#logout").addEventListener("click",async()=>{await supabase.auth.signOut()});
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const login=$("#login"),app=$("#app"),msg=$("#loginMsg");
+let currentSession=null,access=null,cache={members:[],applications:[],payments:[]},activePage="home";
+const titles={home:["Panoramica","Gestione associativa e tesseramenti"],members:["Soci","Anagrafica e registro associativo"],applications:["Iscrizioni","Domande di ammissione e rinnovi"],payments:["Quote e pagamenti","Movimenti e verifiche"],documents:["Documenti","Archivio e documentazione associativa"],settings:["Impostazioni","Parametri e configurazione gestionale"]};
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function money(v){return new Intl.NumberFormat("it-IT",{style:"currency",currency:"EUR"}).format(Number(v||0))}
+function date(v){if(!v)return "—";const d=new Date(v+"T00:00:00");return isNaN(d)?"—":d.toLocaleDateString("it-IT")}
+function toast(t){const el=$("#toast");el.textContent=t;el.classList.remove("hidden");setTimeout(()=>el.classList.add("hidden"),2600)}
+function showSession(session){currentSession=session;login.classList.toggle("hidden",!!session);app.classList.toggle("hidden",!session);if(session){$("#userEmail").textContent=session.user.email||"Account autorizzato";boot()}else{access=null}}
+function setPage(page){activePage=page;$$(".page").forEach(x=>x.classList.toggle("active",x.id==="page-"+page));$$(".nav button").forEach(x=>x.classList.toggle("active",x.dataset.page===page));$("#pageTitle").textContent=titles[page][0];$("#pageSub").textContent=titles[page][1];if(page==="members")loadMembers();if(page==="applications")loadApplications();if(page==="payments")loadPayments()}
+function setRows(target,headers,rows){const el=$(target);if(!rows.length){el.innerHTML='<div class="empty">Nessun elemento disponibile.</div>';return}el.innerHTML='<table><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join("")+'</tr></thead><tbody>'+rows.join("")+'</tbody></table>'}
+function statusTag(s){const v=String(s||"—");return '<span class="status '+esc(v)+'">'+esc(v.replaceAll("_"," "))+'</span>'}
+async function boot(){
+ const {data:acc,error:ae}=await supabase.rpc("rpc_get_my_access");
+ if(ae){$("#accessWarning").textContent="Impossibile verificare i permessi dell'account. Contatta l'amministratore.";$("#accessWarning").classList.remove("hidden");return}
+ access=acc||{};const roles=(access.roles||[]).map(x=>x.role_code);
+ const admin=roles.some(x=>["super_admin","administrator","secretariat"].includes(x));
+ const board=roles.includes("board_decision_recorder"),activity=roles.includes("activity_manager");
+ if(!admin&&!board&&!activity){$("#accessWarning").innerHTML="<strong>Account autenticato, accesso gestionale non ancora abilitato.</strong><br>Il profilo non ha ancora un ruolo operativo assegnato. Per sicurezza non vengono caricati dati associativi.";$("#accessWarning").classList.remove("hidden");["countMembers","countApplications","countPayments"].forEach(x=>$("#"+x).textContent="—");$("#recentActivity").textContent="In attesa dell'abilitazione del ruolo.";return}
+ $("#accessWarning").classList.toggle("hidden",admin);
+ if(!admin)$("#accessWarning").textContent=board?"Profilo con ruolo di verbalizzazione delle decisioni del Consiglio Direttivo. Le funzioni disponibili sono limitate.":"Profilo responsabile di attività sportiva: la visibilità è limitata all'ambito autorizzato.";
+ await Promise.all([loadOverview(),loadSettings()]);
+}
+async function loadOverview(){
+ const queries=await Promise.all([
+  supabase.from("members").select("id",{count:"exact",head:true}).eq("status","active"),
+  supabase.from("membership_applications").select("id",{count:"exact",head:true}).in("status",["submitted","under_review"]),
+  supabase.from("payments").select("id",{count:"exact",head:true}).eq("status","pending")
+ ]);
+ $("#countMembers").textContent=queries[0].error?"—":queries[0].count??0;
+ $("#countApplications").textContent=queries[1].error?"—":queries[1].count??0;
+ $("#countPayments").textContent=queries[2].error?"—":queries[2].count??0;
+ const {data,error}=await supabase.from("membership_applications").select("id,application_number,application_type,status,submitted_at,people(first_name,last_name)").order("created_at",{ascending:false}).limit(5);
+ if(error){$("#recentActivity").textContent="Non è stato possibile leggere le attività con il ruolo attuale.";return}
+ if(!data?.length){$("#recentActivity").textContent="Nessuna domanda recente.";return}
+ $("#recentActivity").innerHTML='<div class="list">'+data.map(x=>'<div class="list-row"><div><strong>'+esc((x.people?.first_name||"")+" "+(x.people?.last_name||""))+'</strong><small>Domanda #'+esc(x.application_number)+' · '+esc(x.application_type)+'</small></div>'+statusTag(x.status)+'</div>').join("")+'</div>';
+}
+async function loadMembers(){
+ $("#membersTable").innerHTML='<div class="empty">Caricamento…</div>';
+ const {data,error}=await supabase.from("members").select("id,member_number,status,admitted_on,people(first_name,last_name,email),member_categories(name)").order("created_at",{ascending:false}).limit(500);
+ if(error){$("#membersTable").innerHTML='<div class="empty">Elenco non disponibile per il ruolo corrente.</div>';return}
+ cache.members=data||[];renderMembers();
+}
+function renderMembers(){const q=($("#memberSearch").value||"").toLowerCase();const rows=cache.members.filter(x=>[x.member_number,x.people?.first_name,x.people?.last_name,x.people?.email].join(" ").toLowerCase().includes(q)).map(x=>'<tr><td><strong>'+esc(x.member_number||"—")+'</strong></td><td>'+esc((x.people?.first_name||"")+" "+(x.people?.last_name||""))+'</td><td>'+esc(x.people?.email||"—")+'</td><td>'+esc(x.member_categories?.name||"—")+'</td><td>'+date(x.admitted_on)+'</td><td>'+statusTag(x.status)+'</td></tr>');setRows("#membersTable",["N. socio","Nominativo","Email","Categoria","Ammissione","Stato"],rows)}
+async function loadApplications(){
+ $("#applicationsTable").innerHTML='<div class="empty">Caricamento…</div>';
+ const {data,error}=await supabase.from("membership_applications").select("id,application_number,application_type,status,submitted_at,decision_date,people(first_name,last_name,email),seasons(name)").order("created_at",{ascending:false}).limit(500);
+ if(error){$("#applicationsTable").innerHTML='<div class="empty">Le domande non sono accessibili con il ruolo corrente.</div>';return}
+ cache.applications=data||[];renderApplications();
+}
+function renderApplications(){const q=($("#applicationSearch").value||"").toLowerCase();const rows=cache.applications.filter(x=>[x.application_number,x.application_type,x.people?.first_name,x.people?.last_name].join(" ").toLowerCase().includes(q)).map(x=>'<tr><td>#'+esc(x.application_number)+'</td><td>'+esc((x.people?.first_name||"")+" "+(x.people?.last_name||""))+'</td><td>'+esc(x.application_type)+'</td><td>'+esc(x.seasons?.name||"—")+'</td><td>'+date(x.submitted_at?.slice(0,10))+'</td><td>'+statusTag(x.status)+'</td></tr>');setRows("#applicationsTable",["Domanda","Richiedente","Tipo","Stagione","Presentata il","Stato"],rows)}
+async function loadPayments(){
+ $("#paymentsTable").innerHTML='<div class="empty">Caricamento…</div>';
+ const {data,error}=await supabase.from("payments").select("id,method_code,status,amount_due,amount_received,paid_on,created_at,people(first_name,last_name)").order("created_at",{ascending:false}).limit(500);
+ if(error){$("#paymentsTable").innerHTML='<div class="empty">I pagamenti non sono accessibili con il ruolo corrente.</div>';return}
+ cache.payments=data||[];renderPayments();
+}
+function renderPayments(){const q=($("#paymentSearch").value||"").toLowerCase();const rows=cache.payments.filter(x=>[x.method_code,x.status,x.people?.first_name,x.people?.last_name].join(" ").toLowerCase().includes(q)).map(x=>'<tr><td>'+esc((x.people?.first_name||"")+" "+(x.people?.last_name||""))+'</td><td>'+esc(x.method_code)+'</td><td>'+money(x.amount_due)+'</td><td>'+money(x.amount_received)+'</td><td>'+date(x.paid_on)+'</td><td>'+statusTag(x.status)+'</td></tr>');setRows("#paymentsTable",["Socio","Metodo","Dovuto","Incassato","Data","Stato"],rows)}
+async function loadSettings(){
+ const [s,a,f,p]=await Promise.all([
+  supabase.from("seasons").select("name,starts_on,ends_on,status").order("starts_on",{ascending:false}),
+  supabase.from("activities").select("name,is_active").eq("is_active",true).order("sort_order"),
+  supabase.from("fee_types").select("name,fee_kind,selectable_publicly").eq("is_active",true).order("sort_order"),
+  supabase.from("payment_settings").select("label,method_code,public_instructions").eq("is_enabled",true).order("sort_order")
+ ]);
+ const fill=(id,items,fn)=>{$(id).innerHTML=items?.length?items.map(fn).join(""):'<div class="muted">Nessun dato configurato.</div>'};
+ fill("#seasonList",s.data,x=>'<div class="list-row"><div><strong>'+esc(x.name)+'</strong><small>'+date(x.starts_on)+' – '+date(x.ends_on)+'</small></div>'+statusTag(x.status)+'</div>');
+ fill("#activityList",a.data,x=>'<div class="list-row"><strong>'+esc(x.name)+'</strong>'+statusTag("attiva")+'</div>');
+ fill("#feeList",f.data,x=>'<div class="list-row"><div><strong>'+esc(x.name)+'</strong><small>'+esc(x.fee_kind)+'</small></div>'+statusTag(x.selectable_publicly?"pubblica":"riservata")+'</div>');
+ fill("#methodList",p.data,x=>'<div class="list-row"><div><strong>'+esc(x.label)+'</strong><small>'+esc(x.method_code)+'</small></div>'+statusTag("attivo")+'</div>');
+}
+$("#loginForm").addEventListener("submit",async e=>{e.preventDefault();const btn=$("#loginBtn");btn.disabled=true;btn.textContent="Accesso in corso…";msg.textContent="Verifica delle credenziali…";msg.classList.remove("error");const {data,error}=await supabase.auth.signInWithPassword({email:$("#email").value.trim(),password:$("#password").value});btn.disabled=false;btn.textContent="Accedi";if(error){msg.textContent="Accesso non riuscito. Verifica le credenziali o chiedi l'attivazione alla segreteria.";msg.classList.add("error")}else if(data.session){msg.textContent="Accesso effettuato.";msg.classList.add("success")}});
+$("#logout").addEventListener("click",async()=>{await supabase.auth.signOut()});
+$("#nav").addEventListener("click",e=>{const b=e.target.closest("[data-page]");if(b)setPage(b.dataset.page)});
+$$("[data-go]").forEach(b=>b.addEventListener("click",()=>setPage(b.dataset.go)));
+$("#refreshBtn").addEventListener("click",()=>{loadOverview();loadSettings();toast("Dati aggiornati")});
+$("#memberRefresh").addEventListener("click",loadMembers);$("#applicationRefresh").addEventListener("click",loadApplications);$("#paymentRefresh").addEventListener("click",loadPayments);
+$("#memberSearch").addEventListener("input",renderMembers);$("#applicationSearch").addEventListener("input",renderApplications);$("#paymentSearch").addEventListener("input",renderPayments);
 supabase.auth.onAuthStateChange((_event,session)=>showSession(session));
 const {data:{session}}=await supabase.auth.getSession();showSession(session);
-</script></body></html>
+</script>
+</body></html>

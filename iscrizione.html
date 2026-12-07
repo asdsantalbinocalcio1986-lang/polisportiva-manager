@@ -53,6 +53,9 @@
   <div><label>Stagione associativa *</label><select class="field" name="season_id" id="season" required></select></div>
   <div><label>Area di provenienza</label><select class="field" name="origin_area_id" id="area"><option value="">Nessuna indicazione</option></select></div>
   <div><label>Categoria associativa</label><select class="field" name="requested_category_id" id="category"><option value="">Da definire con la segreteria</option></select></div>
+  <div><label>Quota associativa *</label><select class="field" name="fee_type_id" id="feeType" required><option value="">Seleziona quota</option></select></div>
+  <div><label>Modalità di pagamento *</label><select class="field" name="payment_setting_id" id="paymentSetting" required><option value="">Seleziona modalità</option></select></div>
+  <div class="full"><div id="paymentInstructions" class="hint"></div></div>
  </div>
  <label style="margin-top:17px">Attività sportive di interesse *</label><div id="activities" class="choices"><span class="muted">Caricamento attività…</span></div>
 </section>
@@ -81,33 +84,41 @@
 import {createClient} from "https://esm.sh/@supabase/supabase-js@2";
 const db=createClient("https://aaniqhmdmhvuiwfqyiya.supabase.co","sb_publishable__tzG47bjYvtYp7b-FNFq6g_KkqJo8Qk");
 const $=s=>document.querySelector(s), form=$("#applicationForm");
-let config={season:null,privacy:null,privacyDocs:[],activities:[]},requestKey=crypto.randomUUID();
+let config={season:null,privacy:null,privacyDocs:[],activities:[],fees:[],paymentSettings:[]},requestKey=crypto.randomUUID();
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function age(date){if(!date)return 0;const b=new Date(date+"T00:00:00"),n=new Date();let a=n.getFullYear()-b.getFullYear();if(n.getMonth()<b.getMonth()||(n.getMonth()===b.getMonth()&&n.getDate()<b.getDate()))a--;return a}
 function showGuardian(){const minor=age(form.elements.birth_date.value)<18;$("#guardianPanel").classList.toggle("hidden",!minor);["guardian_first_name","guardian_last_name","guardian_birth_date","guardian_fiscal_code","guardian_email"].forEach(n=>form.elements[n].required=minor);form.elements.guardian_privacy_accepted.required=minor;updatePrivacySelection()}
 function updatePrivacySelection(){const minor=age(form.elements.birth_date.value)<18;config.privacy=config.privacyDocs.find(x=>x.document_kind===(minor?"minor_notice":"privacy_notice"))||null;const p=config.privacy;$("#privacyText").textContent=p?"Informativa: "+p.title+" · versione "+p.version+(p.content_storage_path?" (documento caricato)":" (file integrale non disponibile)"):"Informativa "+(minor?"per minorenni":"privacy ordinaria")+" non disponibile."}
 async function load(){
- const [s,a,c,o,d]=await Promise.all([
+ const [s,a,c,o,d,ft,ps]=await Promise.all([
   db.from("seasons").select("id,name,starts_on,ends_on").eq("status","open").order("starts_on"),
   db.from("activities").select("id,name,description").eq("is_active",true).order("sort_order"),
   db.from("member_categories").select("id,name").eq("is_active",true).order("sort_order"),
   db.from("origin_areas").select("id,name").eq("is_active",true).order("sort_order"),
-  db.from("privacy_documents").select("id,title,version,document_kind,content_storage_path,effective_to").eq("is_active",true).lte("effective_from",new Date().toISOString().slice(0,10)).order("effective_from",{ascending:false})
+  db.from("privacy_documents").select("id,title,version,document_kind,content_storage_path,effective_to").eq("is_active",true).lte("effective_from",new Date().toISOString().slice(0,10)).order("effective_from",{ascending:false}),
+  db.from("fee_types").select("id,name,description,fee_prices(amount,season_id,valid_from,valid_to)").eq("is_active",true).eq("selectable_publicly",true).eq("fee_kind","membership_dues").order("sort_order"),
+  db.from("payment_settings").select("id,label,method_code,public_instructions,account_holder,iban,bank_name,bic_swift,payment_reference_template").eq("is_enabled",true).order("sort_order")
  ]);
- config={season:s.data?.[0]||null,privacy:null,privacyDocs:(d.data||[]).filter(x=>!x.effective_to||x.effective_to>=new Date().toISOString().slice(0,10)),activities:a.data||[]};
+ const season=s.data?.[0]||null,today=new Date().toISOString().slice(0,10);
+ const fees=(ft.data||[]).map(x=>{const prices=(x.fee_prices||[]).filter(p=>(!p.season_id||p.season_id===season?.id)&&p.valid_from<=today&&(!p.valid_to||p.valid_to>=today)).sort((p1,p2)=>Number(p2.season_id===season?.id)-Number(p1.season_id===season?.id)||p2.valid_from.localeCompare(p1.valid_from));return {...x,price:prices[0]?.amount??null}}).filter(x=>x.price!==null&&Number(x.price)>0);
+ config={season,privacy:null,privacyDocs:(d.data||[]).filter(x=>!x.effective_to||x.effective_to>=today),activities:a.data||[],fees,paymentSettings:ps.data||[]};
  updatePrivacySelection();
  $("#season").innerHTML='<option value="">Seleziona stagione</option>'+(s.data||[]).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");
  $("#area").innerHTML='<option value="">Nessuna indicazione</option>'+(o.data||[]).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");
  $("#category").innerHTML='<option value="">Da definire con la segreteria</option>'+(c.data||[]).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");
+ $("#feeType").innerHTML='<option value="">Seleziona quota</option>'+config.fees.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+' · '+new Intl.NumberFormat("it-IT",{style:"currency",currency:"EUR"}).format(Number(x.price))+'</option>').join("");
+ $("#paymentSetting").innerHTML='<option value="">Seleziona modalità</option>'+config.paymentSettings.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.label)+'</option>').join("");
+ $("#paymentSetting").addEventListener("change",()=>{const p=config.paymentSettings.find(x=>x.id===$("#paymentSetting").value);$("#paymentInstructions").textContent=p?[p.public_instructions,p.account_holder,p.iban,p.bank_name,p.bic_swift,p.payment_reference_template].filter(Boolean).join(" · "):""});
  $("#activities").innerHTML=config.activities.length?config.activities.map(x=>'<label class="choice"><input type="checkbox" name="activity_ids" value="'+esc(x.id)+'"><span><strong>'+esc(x.name)+'</strong><br><span class="hint">'+esc(x.description||"")+'</span></span></label>').join(""):'<span class="muted">Nessuna attività attualmente configurata.</span>';
  const missing=[];if(!config.season)missing.push("una stagione aperta");if(!config.activities.length)missing.push("almeno un'attività sportiva");
+ if(!config.fees.length)missing.push("una quota associativa con importo valido");if(!config.paymentSettings.length)missing.push("una modalità di pagamento attiva");
  const adultDoc=config.privacyDocs.find(x=>x.document_kind==="privacy_notice"),minorDoc=config.privacyDocs.find(x=>x.document_kind==="minor_notice");
  if(!adultDoc||!minorDoc)missing.push("le informative privacy ufficiali per adulti e minorenni");
  if(!adultDoc?.content_storage_path||!minorDoc?.content_storage_path)missing.push("i file integrali delle informative privacy");
  $("#configSummary").textContent=missing.length?"Configurazione ancora incompleta: "+missing.join(", ")+".":"Configurazione pubblica pronta.";
  if(missing.length){setStatus("Le iscrizioni online non sono ancora attive. Il modulo è in preparazione e non accetta dati personali.");$("#submitBtn").disabled=true;form.classList.remove("hidden")}
  else {setStatus("Le iscrizioni online sono disponibili per "+config.season.name+".","ok");$("#submitBtn").disabled=false;form.classList.remove("hidden")}
- if(s.error||a.error||d.error)setStatus("Non è stato possibile caricare la configurazione. Riprova più tardi.","error");
+ if(s.error||a.error||d.error||ft.error||ps.error)setStatus("Non è stato possibile caricare la configurazione. Riprova più tardi.","error");
 }
 form.addEventListener("submit",async e=>{
  e.preventDefault();if($("#submitBtn").disabled)return;
@@ -115,7 +126,7 @@ form.addEventListener("submit",async e=>{
  const activities=fd.getAll("activity_ids");
  if(!activities.length){$("#formMessage").textContent="Seleziona almeno un'attività.";return}
  const payload={
-  first_name:v("first_name"),last_name:v("last_name"),birth_date:v("birth_date"),birth_place:v("birth_place"),birth_province:v("birth_province"),birth_country:v("birth_country"),sex_for_fiscal_code:v("sex_for_fiscal_code"),fiscal_code:v("fiscal_code"),email:v("email"),phone:v("phone"),address_line:v("address_line"),postal_code:v("postal_code"),municipality:v("municipality"),province:v("province"),country:v("country"),season_id:v("season_id"),origin_area_id:v("origin_area_id")||null,requested_category_id:v("requested_category_id")||null,activity_ids:activities,privacy_document_id:config.privacy.id,privacy_accepted:fd.get("privacy_accepted")==="on",notes:v("notes"),
+  first_name:v("first_name"),last_name:v("last_name"),birth_date:v("birth_date"),birth_place:v("birth_place"),birth_province:v("birth_province"),birth_country:v("birth_country"),sex_for_fiscal_code:v("sex_for_fiscal_code"),fiscal_code:v("fiscal_code"),email:v("email"),phone:v("phone"),address_line:v("address_line"),postal_code:v("postal_code"),municipality:v("municipality"),province:v("province"),country:v("country"),season_id:v("season_id"),origin_area_id:v("origin_area_id")||null,requested_category_id:v("requested_category_id")||null,fee_type_id:v("fee_type_id"),payment_setting_id:v("payment_setting_id"),activity_ids:activities,privacy_document_id:config.privacy.id,privacy_accepted:fd.get("privacy_accepted")==="on",notes:v("notes"),
   guardian_privacy_accepted:fd.get("guardian_privacy_accepted")==="on",
   guardian:{first_name:v("guardian_first_name"),last_name:v("guardian_last_name"),birth_date:v("guardian_birth_date"),fiscal_code:v("guardian_fiscal_code"),email:v("guardian_email"),phone:v("guardian_phone"),relationship:v("guardian_relationship")}
  };

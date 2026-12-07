@@ -41,7 +41,7 @@ async function loadArea(){
   db.from("people").select("first_name,last_name,email,phone,fiscal_code,birth_date,municipality").eq("id",personId).single(),
   db.from("members").select("id,member_number,status,admitted_on,member_categories(name),member_cards(card_number,status,valid_from,valid_to,seasons(name))").eq("person_id",personId).order("admitted_on",{ascending:false}),
   db.from("payments").select("id,fee_name_snapshot,amount_due,amount_received,status,method_code,paid_on,receipts(receipt_number,issued_on,amount,status)").eq("person_id",personId).order("created_at",{ascending:false}),
-  db.from("person_documents").select("original_filename,verification_status,created_at,document_types(name)").eq("person_id",personId).order("created_at",{ascending:false}),
+  db.from("person_documents").select("original_filename,storage_path,verification_status,created_at,document_types(name)").eq("person_id",personId).order("created_at",{ascending:false}),
   db.from("member_activities").select("status,started_on,ended_on,activities(name),seasons(name),members!inner(person_id)").eq("members.person_id",personId).order("started_on",{ascending:false})
  ]);
  if(person.error){$("#alert").textContent="Dati socio non disponibili.";$("#alert").classList.remove("hidden");return}
@@ -53,7 +53,8 @@ async function loadArea(){
  $("#payments").innerHTML=payments.data?.length?payments.data.map(x=>row(x.fee_name_snapshot||"Quota associativa",money(x.amount_received)+" / "+money(x.amount_due)+" · "+x.status+" · "+x.method_code)).join(""):'<div class="muted">Nessun pagamento registrato.</div>';
  const allReceipts=(payments.data||[]).flatMap(x=>(x.receipts||[]).filter(r=>r.status==="issued").map(r=>({...r,fee:x.fee_name_snapshot})));
  $("#receipts").innerHTML=allReceipts.length?allReceipts.map(x=>row(x.receipt_number,money(x.amount)+" · "+date(x.issued_on)+" · "+(x.fee||"Quota associativa"))).join(""):'<div class="muted">Nessuna ricevuta disponibile.</div>';
- $("#documents").innerHTML=docs.data?.length?docs.data.map(x=>row(x.original_filename||x.document_types?.name,x.verification_status+" · "+date(x.created_at))).join(""):'<div class="muted">Nessun documento caricato.</div>';
+ const documentRows=await Promise.all((docs.data||[]).map(async x=>{let link="";if(x.storage_path){const {data:signed}=await db.storage.from("member-private-documents").createSignedUrl(x.storage_path,300);if(signed?.signedUrl)link='<a class="link" target="_blank" rel="noopener" href="'+esc(signed.signedUrl)+'">Apri documento</a>'}return '<div class="item"><strong>'+esc(x.original_filename||x.document_types?.name||"Documento")+'</strong><small>'+esc(x.verification_status)+' · '+date(x.created_at)+'</small>'+link+'</div>'}));
+ $("#documents").innerHTML=documentRows.length?documentRows.join(""):'<div class="muted">Nessun documento caricato.</div>';
  $("#activities").innerHTML=activities.data?.length?activities.data.map(x=>row(x.activities?.name,x.seasons?.name+" · "+x.status)).join(""):'<div class="muted">Nessuna attività associata.</div>';
  $("#alert").classList.add("hidden");
 }

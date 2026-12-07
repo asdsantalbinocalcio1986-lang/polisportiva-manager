@@ -152,7 +152,7 @@ async function loadApplications(){
  if(error){$("#applicationsTable").innerHTML='<div class="empty">Le domande non sono accessibili con il ruolo corrente.</div>';return}
  cache.applications=data||[];renderApplications();
 }
-function renderApplications(){const q=($("#applicationSearch").value||"").toLowerCase();const rows=cache.applications.filter(x=>[x.application_number,x.application_type,x.people?.first_name,x.people?.last_name].join(" ").toLowerCase().includes(q)).map(x=>{const canDecide=canRecordDecisions&&x.application_type==="new_admission"&&["submitted","under_review"].includes(x.status);const actions=canDecide?'<button class="btn small" data-approve="'+esc(x.id)+'">Approva</button> <button class="btn light small" data-reject="'+esc(x.id)+'">Respinge</button>':"—";return '<tr><td>#'+esc(x.application_number)+'</td><td>'+esc((x.people?.first_name||"")+" "+(x.people?.last_name||""))+'</td><td>'+esc(x.application_type)+'</td><td>'+esc(x.seasons?.name||"—")+'</td><td>'+date(x.submitted_at?.slice(0,10))+'</td><td>'+esc((x.application_activity_requests||[]).map(a=>a.activities?.name).filter(Boolean).join(", ")||"—")+'</td><td>'+statusTag(x.status)+'</td><td>'+actions+'</td></tr>'});setRows("#applicationsTable",["Domanda","Richiedente","Tipo","Stagione","Presentata il","Attività richieste","Stato","Decisione"],rows)}
+function renderApplications(){const q=($("#applicationSearch").value||"").toLowerCase();const rows=cache.applications.filter(x=>[x.application_number,x.application_type,x.people?.first_name,x.people?.last_name].join(" ").toLowerCase().includes(q)).map(x=>{const canDecide=canRecordDecisions&&x.application_type==="new_admission"&&["submitted","under_review"].includes(x.status);const canRenew=canManagePayments&&x.application_type==="renewal"&&["submitted","under_review"].includes(x.status);const actions=canDecide?'<button class="btn small" data-approve="'+esc(x.id)+'">Approva</button> <button class="btn light small" data-reject="'+esc(x.id)+'">Respinge</button>':canRenew?'<button class="btn small" data-renew-approve="'+esc(x.id)+'">Approva rinnovo</button>':"—";return '<tr><td>#'+esc(x.application_number)+'</td><td>'+esc((x.people?.first_name||"")+" "+(x.people?.last_name||""))+'</td><td>'+esc(x.application_type)+'</td><td>'+esc(x.seasons?.name||"—")+'</td><td>'+date(x.submitted_at?.slice(0,10))+'</td><td>'+esc((x.application_activity_requests||[]).map(a=>a.activities?.name).filter(Boolean).join(", ")||"—")+'</td><td>'+statusTag(x.status)+'</td><td>'+actions+'</td></tr>'});setRows("#applicationsTable",["Domanda","Richiedente","Tipo","Stagione","Presentata il","Attività richieste","Stato","Decisione"],rows)}
 
 async function loadPayments(){
  $("#paymentsTable").innerHTML='<div class="empty">Caricamento…</div>';
@@ -240,9 +240,10 @@ $("#paymentsTable").addEventListener("click",async e=>{
 });
 
 $("#applicationsTable").addEventListener("click",async e=>{
- const approve=e.target.closest("[data-approve]"),reject=e.target.closest("[data-reject]");
- if(!approve&&!reject)return;
- const applicationId=(approve||reject).dataset.approve||(approve||reject).dataset.reject;
+ const approve=e.target.closest("[data-approve]"),reject=e.target.closest("[data-reject]"),renew=e.target.closest("[data-renew-approve]");
+ if(!approve&&!reject&&!renew)return;
+ const applicationId=(approve||reject||renew).dataset.approve||(approve||reject||renew).dataset.reject||(approve||reject||renew).dataset.renewApprove;
+ if(renew){const notes=window.prompt("Note segreteria sul rinnovo (facoltative):","")||null;const {error}=await supabase.rpc("rpc_approve_membership_renewal",{p_application_id:applicationId,p_decision_notes:notes});if(error){toast(error.message||"Approvazione rinnovo non riuscita");return}toast("Rinnovo approvato. È stata creata la posizione di pagamento.");await Promise.all([loadApplications(),loadMembers(),loadOverview()]);return}
  const decisionBody=window.prompt("Organo che ha deliberato (es. Consiglio Direttivo):","Consiglio Direttivo");
  if(!decisionBody)return;
  const decisionReference=window.prompt("Riferimento del verbale/delibera (es. Verbale n. 4/2026):","");

@@ -207,7 +207,7 @@ async function loadSettings(){
   supabase.from("payment_settings").select("label,method_code,public_instructions,is_enabled").order("sort_order")
  ]);
  const fill=(id,items,fn)=>{$(id).innerHTML=items?.length?items.map(fn).join(""):'<div class="muted">Nessun dato configurato.</div>'};
- fill("#seasonList",s.data,x=>'<div class="list-row"><div><strong>'+esc(x.name)+'</strong><small>'+date(x.starts_on)+' – '+date(x.ends_on)+'</small></div>'+statusTag(x.status)+'</div>');
+ fill("#seasonList",s.data,x=>'<div class="list-row"><div><strong>'+esc(x.name)+'</strong><small>'+date(x.starts_on)+' – '+date(x.ends_on)+'</small></div><div>'+statusTag(x.status)+' <button class="btn light small" data-season-status="'+esc(x.id)+'" data-code="'+esc(x.code)+'" data-name="'+esc(x.name)+'" data-start="'+esc(x.starts_on)+'" data-end="'+esc(x.ends_on)+'" data-status="'+esc(x.status)+'">'+(x.status==="open"?"Chiudi":x.status==="planned"?"Apri":"Riapri")+'</button></div></div>');
  fill("#activityList",a.data,x=>'<div class="list-row"><strong>'+esc(x.name)+'</strong>'+statusTag(x.is_active?"attiva":"disattiva")+'</div>');
  fill("#feeList",f.data,x=>'<div class="list-row"><div><strong>'+esc(x.name)+'</strong><small>'+esc(x.fee_kind)+(x.is_active?"":" · disattiva") +'</small></div>'+statusTag(x.selectable_publicly?"pubblica":"riservata")+'</div>');
  fill("#methodList",p.data,x=>'<div class="list-row"><div><strong>'+esc(x.label)+'</strong><small>'+esc(x.method_code)+'</small></div>'+statusTag(x.is_enabled?"attivo":"disattivo")+'</div>');
@@ -222,6 +222,7 @@ async function submitConfig(form,operation){
  catch(err){toast(err?.message||"Salvataggio non riuscito")}
  finally{if(btn){btn.disabled=false;btn.textContent=btn.dataset.label||"Salva"}}
 }
+$("#seasonList").addEventListener("click",async e=>{const b=e.target.closest("[data-season-status]");if(!b)return;const next=b.dataset.status==="open"?"closed":"open";const {error}=await supabase.rpc("rpc_save_season",{p_id:b.dataset.seasonStatus,p_code:b.dataset.code,p_name:b.dataset.name,p_starts_on:b.dataset.start,p_ends_on:b.dataset.end,p_status:next});if(error){toast(error.message||"Modifica stagione non riuscita");return}toast(next==="open"?"Stagione aperta.":"Stagione chiusa.");await loadSettings()});
 $("#seasonForm").addEventListener("submit",e=>{e.preventDefault();const f=e.currentTarget;submitConfig(f,async()=>{const {error}=await supabase.rpc("rpc_save_season",{p_id:null,p_code:formVal(f,"code"),p_name:formVal(f,"name"),p_starts_on:formVal(f,"starts_on"),p_ends_on:formVal(f,"ends_on"),p_status:formVal(f,"status")});if(error)throw error})});
 $("#activityForm").addEventListener("submit",e=>{e.preventDefault();const f=e.currentTarget;submitConfig(f,async()=>{const {error}=await supabase.rpc("rpc_save_activity",{p_id:null,p_name:formVal(f,"name"),p_description:formVal(f,"description"),p_is_active:true,p_sort_order:numVal(f,"sort_order")});if(error)throw error})});
 $("#federationForm").addEventListener("submit",e=>{e.preventDefault();const f=e.currentTarget;submitConfig(f,async()=>{const {error}=await supabase.rpc("rpc_save_federation",{p_id:null,p_code:formVal(f,"code"),p_name:formVal(f,"name"),p_is_active:true});if(error)throw error})});

@@ -73,3 +73,7 @@ Il portale usa un dataset pubblico dei comuni italiani per suggerire il codice c
 
 
 Per tutela dei minori, l'invito automatico dell'area personale è attualmente limitato ai soci maggiorenni. Le richieste dei minori registrano il genitore/tutore e i relativi consensi, ma l'accesso familiare multi-socio deve essere completato prima di inviare inviti a un indirizzo condiviso.
+
+
+## Ruoli del personale
+Gli amministratori possono invitare operatori e assegnare ruoli distinti: segreteria, verbalizzante del Consiglio Direttivo, responsabile di una specifica attività, amministratore e amministratore principale. Le revoche sono tracciate e non è possibile revocare l'ultimo amministratore principale o l'ultimo account con accesso completo. L'invio degli inviti richiede che Supabase Auth abbia SMTP e URL di reindirizzamento configurati.

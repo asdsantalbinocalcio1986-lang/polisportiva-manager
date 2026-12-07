@@ -83,3 +83,6 @@ Per il primo accesso amministrativo, creare l'utente in Supabase Auth e seguire 
 
 
 La checklist delle impostazioni Auth, dei dati associativi e dei collaudi è in [docs/production-readiness-checklist.md](docs/production-readiness-checklist.md).
+
+
+Le tessere digitali e le ricevute emesse sono consultabili dall'area personale e dispongono di pagine di stampa, utilizzabili anche per salvare una copia PDF dal browser.

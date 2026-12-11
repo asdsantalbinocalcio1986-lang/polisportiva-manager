@@ -84,6 +84,7 @@
     <div id="cardLogoStage" class="card-logo-stage"><canvas id="cardLogoCanvas" width="360" height="240"></canvas></div>
     <label>Dimensione logo</label><input id="cardLogoZoom" type="range" min="0.25" max="3" step="0.01" value="1" class="field">
     <label class="choice"><input id="cardLogoBgEnabled" type="checkbox"><span>Aggiungi uno sfondo al logo</span></label>
+    <label>Area da colorare</label><div class="toolbar" style="margin:5px 0"><button type="button" class="btn light small" id="cardLogoSelectBgArea">Disegna area personalizzata</button><button type="button" class="btn light small" id="cardLogoResetBgArea">Usa area automatica</button></div><p id="cardLogoBgAreaHint" class="muted" style="font-size:11px;margin:2px 0">Area automatica: segue i bordi visibili del logo. Puoi disegnare un rettangolo personalizzato trascinando sull’immagine.</p>
     <label>Colore sfondo</label><input id="cardLogoBgColor" type="color" value="#ffffff">
     <div class="toolbar"><button type="button" class="btn small" id="cardLogoApply">Applica logo</button><button type="button" class="btn light small" id="cardLogoCancel">Annulla</button></div>
    </div>
@@ -285,7 +286,7 @@ async function loadMembershipCardTemplate(){
  setCardTemplateForm(data?.[0]?.template||activeCardTemplate);
 }
 ["cardOrgName","cardSubtitle","cardTitle","cardFooter","cardPrimary","cardSecondary","cardAccent","cardText","cardLayout","cardLogoPosition","cardLogoSize","cardDetailColor","cardDecoration","cardWatermarkEnabled","cardWatermarkOpacity","cardWatermarkScale","cardWatermarkPosition","cardShowStatus","cardShowCategory"].forEach(id=>$("#"+id).addEventListener("input",()=>{activeCardTemplate=readCardTemplateForm();renderCardTemplatePreview()}));
-let cardLogoImage=null,cardLogoScale=1,cardLogoBaseScale=1,cardLogoX=0,cardLogoY=0,cardLogoPointer=null,cardLogoBounds=null;
+let cardLogoImage=null,cardLogoScale=1,cardLogoBaseScale=1,cardLogoX=0,cardLogoY=0,cardLogoPointer=null,cardLogoBounds=null,cardLogoBgArea=null,cardLogoBgAreaStart=null,cardLogoSelectingBgArea=false;
 function getCardLogoVisibleBounds(img){
  const w=img.naturalWidth,h=img.naturalHeight;
  try{
@@ -302,10 +303,11 @@ function drawCardLogo(){
  const dw=cardLogoImage.naturalWidth*cardLogoScale,dh=cardLogoImage.naturalHeight*cardLogoScale;
  cardLogoX=Math.min(w,Math.max(-dw,cardLogoX));cardLogoY=Math.min(h,Math.max(-dh,cardLogoY));
  if($("#cardLogoBgEnabled").checked&&cardLogoBounds){
-  ctx.fillStyle=$("#cardLogoBgColor").value;
-  ctx.fillRect(cardLogoX+cardLogoBounds.x*cardLogoScale,cardLogoY+cardLogoBounds.y*cardLogoScale,cardLogoBounds.width*cardLogoScale,cardLogoBounds.height*cardLogoScale);
+  const a=cardLogoBgArea||{x:cardLogoX+cardLogoBounds.x*cardLogoScale,y:cardLogoY+cardLogoBounds.y*cardLogoScale,width:cardLogoBounds.width*cardLogoScale,height:cardLogoBounds.height*cardLogoScale};
+  ctx.fillStyle=$("#cardLogoBgColor").value;ctx.fillRect(a.x,a.y,a.width,a.height);
  }
  ctx.drawImage(cardLogoImage,cardLogoX,cardLogoY,dw,dh);
+ if(cardLogoSelectingBgArea&&cardLogoBgArea){ctx.save();ctx.strokeStyle="#1769d2";ctx.lineWidth=2;ctx.setLineDash([6,4]);ctx.strokeRect(cardLogoBgArea.x,cardLogoBgArea.y,cardLogoBgArea.width,cardLogoBgArea.height);ctx.restore()}
 }
 function initializeCardLogoEditor(img){
  cardLogoImage=img;cardLogoBounds=getCardLogoVisibleBounds(img);const w=360,h=240;cardLogoBaseScale=Math.min(w/img.naturalWidth,h/img.naturalHeight);cardLogoScale=cardLogoBaseScale;cardLogoX=(w-img.naturalWidth*cardLogoScale)/2;cardLogoY=(h-img.naturalHeight*cardLogoScale)/2;$("#cardLogoZoom").value="1";$("#cardLogoEditor").classList.remove("hidden");drawCardLogo();
@@ -327,8 +329,11 @@ $("#cardLogoInput").addEventListener("change",e=>{
 });
 $("#cardLogoZoom").addEventListener("input",e=>{if(!cardLogoImage)return;const w=360,h=240,old=cardLogoScale,cx=w/2-cardLogoX,cy=h/2-cardLogoY;cardLogoScale=cardLogoBaseScale*Number(e.target.value);const ratio=cardLogoScale/old;cardLogoX=w/2-cx*ratio;cardLogoY=h/2-cy*ratio;drawCardLogo()});
 ["cardLogoBgEnabled","cardLogoBgColor"].forEach(id=>$("#"+id).addEventListener("input",drawCardLogo));
-$("#cardLogoStage").addEventListener("pointerdown",e=>{if(!cardLogoImage)return;cardLogoPointer={x:e.clientX,y:e.clientY};e.currentTarget.setPointerCapture(e.pointerId)});
-$("#cardLogoStage").addEventListener("pointermove",e=>{if(!cardLogoPointer)return;const rect=e.currentTarget.getBoundingClientRect();cardLogoX+=(e.clientX-cardLogoPointer.x)*360/rect.width;cardLogoY+=(e.clientY-cardLogoPointer.y)*240/rect.height;cardLogoPointer={x:e.clientX,y:e.clientY};drawCardLogo()});
+$("#cardLogoSelectBgArea").addEventListener("click",()=>{cardLogoSelectingBgArea=!cardLogoSelectingBgArea;cardLogoBgAreaStart=null;$("#cardLogoSelectBgArea").textContent=cardLogoSelectingBgArea?"Termina selezione area":"Disegna area personalizzata";$("#cardLogoBgAreaHint").textContent=cardLogoSelectingBgArea?"Trascina sul logo per disegnare il rettangolo che vuoi colorare.":"Area personalizzata impostata. Puoi ridisegnarla o tornare all’area automatica.";$("#cardLogoStage").style.cursor=cardLogoSelectingBgArea?"crosshair":"grab";drawCardLogo()});
+$("#cardLogoResetBgArea").addEventListener("click",()=>{cardLogoBgArea=null;cardLogoSelectingBgArea=false;cardLogoBgAreaStart=null;$("#cardLogoSelectBgArea").textContent="Disegna area personalizzata";$("#cardLogoBgAreaHint").textContent="Area automatica: segue i bordi visibili del logo.";$("#cardLogoStage").style.cursor="grab";drawCardLogo()});
+$("#cardLogoStage").addEventListener("pointerdown",e=>{if(!cardLogoImage)return;const rect=e.currentTarget.getBoundingClientRect(),p={x:(e.clientX-rect.left)*360/rect.width,y:(e.clientY-rect.top)*240/rect.height};if(cardLogoSelectingBgArea){cardLogoBgAreaStart=p;cardLogoBgArea={x:p.x,y:p.y,width:0,height:0}}cardLogoPointer={x:e.clientX,y:e.clientY};e.currentTarget.setPointerCapture(e.pointerId);drawCardLogo()});
+$("#cardLogoStage").addEventListener("pointermove",e=>{if(!cardLogoPointer)return;const rect=e.currentTarget.getBoundingClientRect();if(cardLogoSelectingBgArea&&cardLogoBgAreaStart){const x=(e.clientX-rect.left)*360/rect.width,y=(e.clientY-rect.top)*240/rect.height;cardLogoBgArea={x:Math.min(x,cardLogoBgAreaStart.x),y:Math.min(y,cardLogoBgAreaStart.y),width:Math.abs(x-cardLogoBgAreaStart.x),height:Math.abs(y-cardLogoBgAreaStart.y)}}else{cardLogoX+=(e.clientX-cardLogoPointer.x)*360/rect.width;cardLogoY+=(e.clientY-cardLogoPointer.y)*240/rect.height}cardLogoPointer={x:e.clientX,y:e.clientY};drawCardLogo()});
+["pointerup","pointercancel"].forEach(name=>$("#cardLogoStage").addEventListener(name,()=>{cardLogoPointer=null;if(cardLogoSelectingBgArea&&cardLogoBgArea&&cardLogoBgArea.width>3&&cardLogoBgArea.height>3){cardLogoSelectingBgArea=false;$("#cardLogoSelectBgArea").textContent="Ridisegna area personalizzata";$("#cardLogoBgAreaHint").textContent="Area personalizzata selezionata. Puoi ridisegnarla o tornare all’area automatica."}else if(cardLogoSelectingBgArea){cardLogoBgArea=null}$("#cardLogoStage").style.cursor=cardLogoSelectingBgArea?"crosshair":"grab";drawCardLogo()}));
 ["pointerup","pointercancel"].forEach(name=>$("#cardLogoStage").addEventListener(name,()=>cardLogoPointer=null));
 $("#cardLogoApply").addEventListener("click",async()=>{
  if(!cardLogoImage)return;const btn=$("#cardLogoApply"),msg=$("#cardTemplateMessage");btn.disabled=true;btn.textContent="Elaborazione…";msg.textContent="";

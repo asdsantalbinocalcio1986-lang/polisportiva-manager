@@ -86,7 +86,7 @@ const supabase=createClient("https://aaniqhmdmhvuiwfqyiya.supabase.co","sb_publi
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const login=$("#login"),app=$("#app"),msg=$("#loginMsg");
 let currentSession=null,access=null,canRecordDecisions=false,canManagePayments=false,cache={members:[],applications:[],payments:[]},activePage="home",canManageRoles=false;
-let inviteFlow=["invite","recovery"].includes(new URLSearchParams(location.hash.slice(1)).get("type"));
+const inviteHashParams=new URLSearchParams(location.hash.startsWith("#")?location.hash.slice(1):location.hash);const inviteQueryParams=new URLSearchParams(location.search);let inviteFlow=["invite","recovery"].includes(inviteHashParams.get("type"))||["invite","recovery"].includes(inviteQueryParams.get("type"))||inviteQueryParams.has("code");
 const titles={home:["Panoramica","Gestione associativa e tesseramenti"],members:["Soci","Anagrafica e registro associativo"],applications:["Iscrizioni","Domande di ammissione e rinnovi"],payments:["Quote e pagamenti","Movimenti e verifiche"],documents:["Documenti","Archivio e documentazione associativa"],settings:["Impostazioni","Parametri e configurazione gestionale"],communications:["Comunicazioni","Avvisi e messaggi associativi"]};
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function money(v){return new Intl.NumberFormat("it-IT",{style:"currency",currency:"EUR"}).format(Number(v||0))}

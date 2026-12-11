@@ -121,7 +121,7 @@ async function loadOverview(){
 }
 async function loadMembers(){
  $("#membersTable").innerHTML='<div class="empty">Caricamento…</div>';
- const {data,error}=await supabase.from("members").select("id,member_number,status,admitted_on,people(first_name,last_name,email),member_categories(name),member_cards(card_number,status,valid_to)").order("created_at",{ascending:false}).limit(500);
+ const {data,error}=await supabase.from("members").select("id,member_number,status,admitted_on,people(id,first_name,last_name,email,fiscal_code,fiscal_code_verified),member_categories(name),member_cards(card_number,status,valid_to)").order("created_at",{ascending:false}).limit(500);
  if(error){$("#membersTable").innerHTML='<div class="empty">Elenco non disponibile per il ruolo corrente.</div>';return}
  cache.members=data||[];renderMembers();
  if(canManagePayments)loadInvitationJobs();else $("#invitationPanel").classList.add("hidden");

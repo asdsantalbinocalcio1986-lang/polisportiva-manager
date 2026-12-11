@@ -23,6 +23,7 @@
  <div class="eyebrow" style="margin-top:32px">Area riservata</div><h1>Bentornato</h1>
  <p class="muted">Accedi all'area gestionale della Polisportiva Sant'Albino Terme.</p>
  <form id="loginForm"><label for="email">Email</label><input class="field" id="email" type="email" autocomplete="username" required><label for="password">Password</label><input class="field" id="password" type="password" autocomplete="current-password" required><button id="loginBtn" class="btn full">Accedi</button></form>
+ <button id="passwordRecoveryBtn" type="button" class="btn light full">Imposta / recupera password</button><p id="passwordRecoveryMsg" class="notice" aria-live="polite">Se hai ricevuto un invito già aperto, inserisci qui la tua email e richiedi un nuovo link per impostare la password.</p>
  <section id="inviteSetup" class="hidden"><h2 style="margin:22px 0 6px">Imposta la password</h2><p class="muted">L’invito è stato verificato. Scegli una password per completare l’attivazione del tuo account.</p><form id="invitePasswordForm"><label for="invitePassword">Nuova password</label><input class="field" id="invitePassword" type="password" autocomplete="new-password" minlength="10" required><label for="invitePasswordConfirm">Conferma password</label><input class="field" id="invitePasswordConfirm" type="password" autocomplete="new-password" minlength="10" required><button id="invitePasswordBtn" class="btn full">Salva password e accedi</button></form><p id="invitePasswordMsg" class="notice"></p></section>
  <p id="loginMsg" class="notice">Accesso riservato agli operatori autorizzati. Gli account vengono attivati dalla segreteria.</p>
  <p class="notice">Vuoi richiedere l’iscrizione? <a href="./iscrizione.html" style="color:#1d5b3c;font-weight:800">Vai al portale tesseramento</a></p>
@@ -304,7 +305,8 @@ $("#applicationsTable").addEventListener("click",async e=>{
 });
 
 $("#memberSearch").addEventListener("input",renderMembers);$("#applicationSearch").addEventListener("input",renderApplications);$("#paymentSearch").addEventListener("input",renderPayments);
-supabase.auth.onAuthStateChange((_event,session)=>showSession(session));
+$("#passwordRecoveryBtn").addEventListener("click",async()=>{const email=$("#email").value.trim(),btn=$("#passwordRecoveryBtn"),out=$("#passwordRecoveryMsg");out.classList.remove("error","success");if(!email){out.textContent="Inserisci prima l'indirizzo email dell'account.";out.classList.add("error");$("#email").focus();return}btn.disabled=true;btn.textContent="Invio in corso…";const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:"https://asdsantalbinocalcio1986-lang.github.io/polisportiva-manager/"});btn.disabled=false;btn.textContent="Imposta / recupera password";if(error){out.textContent="Invio non riuscito: "+error.message;out.classList.add("error");return}out.textContent="Richiesta inviata. Controlla la posta e apri il nuovo link ricevuto: ti porterà alla schermata per impostare la password.";out.classList.add("success")});
+supabase.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY")inviteFlow=true;showSession(session)});
 const {data:{session}}=await supabase.auth.getSession();showSession(session);
 </script>
 </body></html>

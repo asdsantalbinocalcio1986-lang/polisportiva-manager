@@ -80,6 +80,7 @@
 </div></section>
  </main>
 </div>
+<div id="profileCropModal" class="profile-crop-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="profileCropTitle"><section class="profile-crop-panel"><h2 id="profileCropTitle">Ritaglia immagine profilo</h2><p class="muted">Trascina la foto per centrarla e usa lo zoom per regolare il ritaglio.</p><div id="profileCropStage" class="profile-crop-stage"><canvas id="profileCropCanvas" width="320" height="320"></canvas></div><div class="profile-crop-controls"><label for="profileCropZoom">Zoom</label><input id="profileCropZoom" type="range" min="1" max="3" step="0.01" value="1"></div><p class="profile-crop-hint">L’area circolare è quella che verrà salvata.</p><div class="profile-crop-actions"><button type="button" id="profileCropCancel" class="btn light">Annulla</button><button type="button" id="profileCropSave" class="btn">Salva immagine</button></div></section></div>
 <div id="toast" class="toast hidden"></div>
 <script type="module">
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";

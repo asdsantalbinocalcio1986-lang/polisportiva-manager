@@ -79,9 +79,9 @@
    <label>Disposizione</label><select class="field" id="cardLayout"><option value="horizontal">Orizzontale</option><option value="vertical">Verticale</option></select><label>Posizione del logo</label><select class="field" id="cardLogoPosition"><option value="left">A sinistra</option><option value="center">Centrato</option><option value="right">A destra</option></select>
    <label>Logo della Polisportiva</label><input class="field" id="cardLogoInput" type="file" accept="image/png,image/jpeg,image/webp">
    <div id="cardLogoEditor" class="card-logo-editor hidden">
-    <p class="muted" style="font-size:11px;margin:4px 0">Trascina il logo per centrarlo, regola lo zoom e scegli uno sfondo. Il ritaglio è quadrato.</p>
+    <p class="muted" style="font-size:11px;margin:4px 0">L’intero logo viene mostrato inizialmente. Puoi rimpicciolirlo o ingrandirlo, trascinarlo per posizionarlo e aggiungere uno sfondo.</p>
     <div id="cardLogoStage" class="card-logo-stage"><canvas id="cardLogoCanvas" width="360" height="240"></canvas></div>
-    <label>Zoom logo</label><input id="cardLogoZoom" type="range" min="1" max="3" step="0.01" value="1" class="field">
+    <label>Dimensione logo</label><input id="cardLogoZoom" type="range" min="0.25" max="3" step="0.01" value="1" class="field">
     <label class="choice"><input id="cardLogoBgEnabled" type="checkbox"><span>Aggiungi uno sfondo al logo</span></label>
     <label>Colore sfondo</label><input id="cardLogoBgColor" type="color" value="#ffffff">
     <div class="toolbar"><button type="button" class="btn small" id="cardLogoApply">Applica logo</button><button type="button" class="btn light small" id="cardLogoCancel">Annulla</button></div>
@@ -289,7 +289,7 @@ function drawCardLogo(){
  ctx.drawImage(cardLogoImage,cardLogoX,cardLogoY,dw,dh);
 }
 function openCardLogoEditor(file){
- const reader=new FileReader();reader.onload=()=>{const img=new Image();img.onload=()=>{cardLogoImage=img;const w=360,h=240;cardLogoBaseScale=Math.max(w/img.naturalWidth,h/img.naturalHeight);cardLogoScale=cardLogoBaseScale;cardLogoX=(w-img.naturalWidth*cardLogoScale)/2;cardLogoY=(h-img.naturalHeight*cardLogoScale)/2;$("#cardLogoZoom").value="1";$("#cardLogoEditor").classList.remove("hidden");drawCardLogo()};img.src=reader.result};reader.readAsDataURL(file);
+ const reader=new FileReader();reader.onload=()=>{const img=new Image();img.onload=()=>{cardLogoImage=img;const w=360,h=240;cardLogoBaseScale=Math.min(w/img.naturalWidth,h/img.naturalHeight);cardLogoScale=cardLogoBaseScale;cardLogoX=(w-img.naturalWidth*cardLogoScale)/2;cardLogoY=(h-img.naturalHeight*cardLogoScale)/2;$("#cardLogoZoom").value="1";$("#cardLogoEditor").classList.remove("hidden");drawCardLogo()};img.src=reader.result};reader.readAsDataURL(file);
 }
 $("#cardLogoInput").addEventListener("change",e=>{
  const file=e.target.files?.[0];if(!file)return;

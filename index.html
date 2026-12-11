@@ -285,17 +285,30 @@ async function loadMembershipCardTemplate(){
  setCardTemplateForm(data?.[0]?.template||activeCardTemplate);
 }
 ["cardOrgName","cardSubtitle","cardTitle","cardFooter","cardPrimary","cardSecondary","cardAccent","cardText","cardLayout","cardLogoPosition","cardLogoSize","cardDetailColor","cardDecoration","cardWatermarkEnabled","cardWatermarkOpacity","cardWatermarkScale","cardWatermarkPosition","cardShowStatus","cardShowCategory"].forEach(id=>$("#"+id).addEventListener("input",()=>{activeCardTemplate=readCardTemplateForm();renderCardTemplatePreview()}));
-let cardLogoImage=null,cardLogoScale=1,cardLogoBaseScale=1,cardLogoX=0,cardLogoY=0,cardLogoPointer=null;
+let cardLogoImage=null,cardLogoScale=1,cardLogoBaseScale=1,cardLogoX=0,cardLogoY=0,cardLogoPointer=null,cardLogoBounds=null;
+function getCardLogoVisibleBounds(img){
+ const w=img.naturalWidth,h=img.naturalHeight;
+ try{
+  const probe=document.createElement("canvas");probe.width=w;probe.height=h;
+  const pctx=probe.getContext("2d",{willReadFrequently:true});pctx.drawImage(img,0,0,w,h);
+  const pixels=pctx.getImageData(0,0,w,h).data;let minX=w,minY=h,maxX=-1,maxY=-1;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(pixels[(y*w+x)*4+3]>8){if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y}
+  return maxX<0?{x:0,y:0,width:w,height:h}:{x:minX,y:minY,width:maxX-minX+1,height:maxY-minY+1};
+ }catch(_){return{x:0,y:0,width:w,height:h}}
+}
 function drawCardLogo(){
  const canvas=$("#cardLogoCanvas"),ctx=canvas.getContext("2d"),w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);
- if($("#cardLogoBgEnabled").checked){ctx.fillStyle=$("#cardLogoBgColor").value;ctx.fillRect(0,0,w,h)}
  if(!cardLogoImage)return;
  const dw=cardLogoImage.naturalWidth*cardLogoScale,dh=cardLogoImage.naturalHeight*cardLogoScale;
  cardLogoX=Math.min(w,Math.max(-dw,cardLogoX));cardLogoY=Math.min(h,Math.max(-dh,cardLogoY));
+ if($("#cardLogoBgEnabled").checked&&cardLogoBounds){
+  ctx.fillStyle=$("#cardLogoBgColor").value;
+  ctx.fillRect(cardLogoX+cardLogoBounds.x*cardLogoScale,cardLogoY+cardLogoBounds.y*cardLogoScale,cardLogoBounds.width*cardLogoScale,cardLogoBounds.height*cardLogoScale);
+ }
  ctx.drawImage(cardLogoImage,cardLogoX,cardLogoY,dw,dh);
 }
 function initializeCardLogoEditor(img){
- cardLogoImage=img;const w=360,h=240;cardLogoBaseScale=Math.min(w/img.naturalWidth,h/img.naturalHeight);cardLogoScale=cardLogoBaseScale;cardLogoX=(w-img.naturalWidth*cardLogoScale)/2;cardLogoY=(h-img.naturalHeight*cardLogoScale)/2;$("#cardLogoZoom").value="1";$("#cardLogoEditor").classList.remove("hidden");drawCardLogo();
+ cardLogoImage=img;cardLogoBounds=getCardLogoVisibleBounds(img);const w=360,h=240;cardLogoBaseScale=Math.min(w/img.naturalWidth,h/img.naturalHeight);cardLogoScale=cardLogoBaseScale;cardLogoX=(w-img.naturalWidth*cardLogoScale)/2;cardLogoY=(h-img.naturalHeight*cardLogoScale)/2;$("#cardLogoZoom").value="1";$("#cardLogoEditor").classList.remove("hidden");drawCardLogo();
 }
 function openCardLogoEditor(file){
  const reader=new FileReader();reader.onload=()=>{const img=new Image();img.onload=()=>initializeCardLogoEditor(img);img.onerror=()=>toast("Impossibile leggere l’immagine selezionata.");img.src=reader.result};reader.readAsDataURL(file);

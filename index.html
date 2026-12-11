@@ -33,13 +33,13 @@
  <aside class="side">
   <div class="brand"><div class="mark">P</div><div>POLISPORTIVA<small>MANAGER</small></div></div>
   <nav class="nav" id="nav">
-   <button class="active" data-page="home"><span class="ico">⌂</span>Panoramica</button>
-   <button data-page="members"><span class="ico">♙</span>Soci</button>
-   <button data-page="applications"><span class="ico">▤</span>Iscrizioni</button>
-   <button data-page="payments"><span class="ico">€</span>Quote e pagamenti</button>
-   <button data-page="documents"><span class="ico">▧</span>Documenti</button>
-   <button class="hidden" data-page="communications"><span class="ico">✉</span>Comunicazioni</button>
-   <button data-page="settings"><span class="ico">⚙</span>Impostazioni</button>
+   <button type="button" class="active" data-page="home"><span class="ico">⌂</span>Panoramica</button>
+   <button type="button" data-page="members"><span class="ico">♙</span>Soci</button>
+   <button type="button" data-page="applications"><span class="ico">▤</span>Iscrizioni</button>
+   <button type="button" data-page="payments"><span class="ico">€</span>Quote e pagamenti</button>
+   <button type="button" data-page="documents"><span class="ico">▧</span>Documenti</button>
+   <button type="button" class="hidden" data-page="communications"><span class="ico">✉</span>Comunicazioni</button>
+   <button type="button" data-page="settings"><span class="ico">⚙</span>Impostazioni</button>
   </nav>
   <div class="side-foot">Polisportiva Sant'Albino Terme<br>Gestionale associativo</div>
  </aside>
@@ -94,7 +94,8 @@ function money(v){return new Intl.NumberFormat("it-IT",{style:"currency",currenc
 function date(v){if(!v)return "—";const d=new Date(v+"T00:00:00");return isNaN(d)?"—":d.toLocaleDateString("it-IT")}
 function toast(t){const el=$("#toast");el.textContent=t;el.classList.remove("hidden");setTimeout(()=>el.classList.add("hidden"),2600)}
 async function loadProfileAvatar(){if(!currentSession?.user?.id)return;const path=currentSession.user.id+"/avatar";const {data,error}=await supabase.storage.from("profile-avatars").createSignedUrl(path,3600);const img=$("#profileAvatarImage"),fallback=$("#profileAvatarFallback");if(error||!data?.signedUrl){img.classList.add("hidden");fallback.classList.remove("hidden");return}img.onload=()=>{img.classList.remove("hidden");fallback.classList.add("hidden")};img.onerror=()=>{img.classList.add("hidden");fallback.classList.remove("hidden")};img.src=data.signedUrl}function showSession(session){currentSession=session;if(session&&inviteFlow){login.classList.remove("hidden");app.classList.add("hidden");$("#loginForm").classList.add("hidden");$("#inviteSetup").classList.remove("hidden");$("#loginMsg").classList.add("hidden");return}$("#loginForm").classList.remove("hidden");$("#inviteSetup").classList.add("hidden");$("#loginMsg").classList.remove("hidden");login.classList.toggle("hidden",!!session);app.classList.toggle("hidden",!session);if(session){$("#userEmail").textContent=session.user.email||"Account autorizzato";loadProfileAvatar();boot()}else{access=null;$("#profileAvatarImage").classList.add("hidden");$("#profileAvatarFallback").classList.remove("hidden")}}
-function setPage(page){activePage=page;$$(".page").forEach(x=>x.classList.toggle("active",x.id==="page-"+page));$$(".nav button").forEach(x=>x.classList.toggle("active",x.dataset.page===page));$("#pageTitle").textContent=titles[page][0];$("#pageSub").textContent=titles[page][1];if(page==="members")loadMembers();if(page==="applications")loadApplications();if(page==="payments")loadPayments()}
+function setPage(page){const target=$("#page-"+page),meta=titles[page];if(!target||!meta){console.warn("Scheda gestionale non trovata:",page);return}activePage=page;$(".page").forEach(x=>x.classList.toggle("active",x===target));$(".nav button").forEach(x=>x.classList.toggle("active",x.dataset.page===page));$("#pageTitle").textContent=meta[0];$("#pageSub").textContent=meta[1];try{if(page==="members")loadMembers();else if(page==="applications")loadApplications();else if(page==="payments")loadPayments();else if(page==="documents"&&access?.roles?.some(x=>["super_admin","administrator","secretariat"].includes(x.role_code)))loadPendingDocuments();else if(page==="settings")loadSettings();else if(page==="communications")loadCommunicationsAdmin()}catch(err){console.error("Errore apertura scheda",page,err);toast("Errore nell’apertura della scheda. Riprova.")}}
+$("#nav").addEventListener("click",e=>{const b=e.target.closest("button[data-page]");if(!b||b.disabled)return;e.preventDefault();setPage(b.dataset.page)});
 function setRows(target,headers,rows){const el=$(target);if(!rows.length){el.innerHTML='<div class="empty">Nessun elemento disponibile.</div>';return}el.innerHTML='<table><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join("")+'</tr></thead><tbody>'+rows.join("")+'</tbody></table>'}
 function statusTag(s){const v=String(s||"—");return '<span class="status '+esc(v)+'">'+esc(v.replaceAll("_"," "))+'</span>'}
 async function boot(){
@@ -259,7 +260,7 @@ $("#profileCropStage").addEventListener("pointermove",e=>{if(!profileCropDraggin
 $("#profileCropCancel").addEventListener("click",()=>{$("#profileCropModal").classList.add("hidden");profileCropImage=null});
 $("#profileCropSave").addEventListener("click",saveProfileCrop);
 $("#profileCropModal").addEventListener("click",e=>{if(e.target.id==="profileCropModal"){$("#profileCropModal").classList.add("hidden");profileCropImage=null}});
-$("#nav").addEventListener("click",e=>{const b=e.target.closest("[data-page]");if(b)setPage(b.dataset.page)});
+
 $$("[data-go]").forEach(b=>b.addEventListener("click",()=>setPage(b.dataset.go)));
 $("#refreshBtn").addEventListener("click",()=>{loadOverview();loadSettings();toast("Dati aggiornati")});
 $("#memberRefresh").addEventListener("click",loadMembers);

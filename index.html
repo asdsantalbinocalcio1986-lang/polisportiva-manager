@@ -273,7 +273,7 @@ async function loadMembershipCardTemplate(){
 ["cardOrgName","cardSubtitle","cardTitle","cardFooter","cardPrimary","cardSecondary","cardAccent","cardText","cardLayout","cardShowStatus","cardShowCategory"].forEach(id=>$("#"+id).addEventListener("input",()=>{activeCardTemplate=readCardTemplateForm();renderCardTemplatePreview()}));
 $("#cardLogoInput").addEventListener("change",async e=>{
  const file=e.target.files?.[0];if(!file)return;
- if(!["image/png","image/jpeg","image/webp"].includes(file.type)||file.size>2*1024*1024){toast("Logo non valido: usa PNG, JPG o WebP entro 2 MB.");e.target.value="";return}
+ if(!["image/png","image/jpeg"].includes(file.type)||file.size>2*1024*1024){toast("Logo non valido: usa PNG, JPG o WebP entro 2 MB.");e.target.value="";return}
  const path="card-assets/"+crypto.randomUUID()+"-"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_").slice(-80);
  $("#cardTemplateMessage").textContent="Caricamento logo…";
  const {error}=await supabase.storage.from("association-public-documents").upload(path,file,{contentType:file.type,cacheControl:"3600",upsert:false});

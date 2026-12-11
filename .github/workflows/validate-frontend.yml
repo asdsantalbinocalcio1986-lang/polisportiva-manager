@@ -17,7 +17,7 @@ jobs:
           import subprocess
           import tempfile
 
-          files = ["index.html", "iscrizione.html", "area-socio.html"]
+          files = ["index.html", "iscrizione.html", "area-socio.html", "tessera.html"]
           with tempfile.TemporaryDirectory() as tmp:
               for filename in files:
                   html = Path(filename).read_text(encoding="utf-8")
